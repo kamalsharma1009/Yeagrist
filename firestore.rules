@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isActiveUser() {
+      return userExists() && userDoc().isActive == true;
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && userDoc().role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isWireman() {
+      return hasRole('wireman');
+    }
+
+    function isCitizen() {
+      return hasRole('citizen');
+    }
+
+    // Users collection
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+
+      allow create: if isSignedIn() && (
+        (
+          request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.role == 'citizen'
+          && request.resource.data.isActive == true
+        )
+        || isAdmin()
+      );
+
+      allow update: if isActiveUser() && (
+        isAdmin()
+        || (
+          request.auth.uid == uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.isActive == resource.data.isActive
+          && request.resource.data.employeeId == resource.data.employeeId
+        )
+      );
+
+      allow delete: if false;
+    }
+
+    // Complaints collection
+    match /complaints/{complaintId} {
+      allow read: if isActiveUser() && (
+        isAdmin()
+        || resource.data.citizenId == request.auth.uid
+        || resource.data.assignedWiremanId == request.auth.uid
+      );
+
+      allow create: if isCitizen()
+        && request.resource.data.citizenId == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.assignedWiremanId == null;
+
+      allow update: if isActiveUser() && (
+        (
+          isAdmin()
+          && (
+            (resource.data.status == 'Pending' && request.resource.data.status in ['Assigned', 'Rejected'])
+            || (resource.data.status == 'Assigned' && request.resource.data.status == 'Pending')
+            || (resource.data.status == 'Completed' && request.resource.data.status in ['Verified', 'In Progress'])
+          )
+        )
+        || (
+          isWireman()
+          && resource.data.assignedWiremanId == request.auth.uid
+          && request.resource.data.assignedWiremanId == resource.data.assignedWiremanId
+          && request.resource.data.citizenId == resource.data.citizenId
+          && (
+            (resource.data.status == 'Assigned' && request.resource.data.status == 'In Progress')
+            || (
+              resource.data.status == 'In Progress'
+              && request.resource.data.status == 'Completed'
+              && request.resource.data.repairPhotoBase64 is string
+              && request.resource.data.repairPhotoBase64.size() > 0
+            )
+          )
+        )
+      );
+
+      allow delete: if false;
+    }
+
+    // Complaint History (immutable audit log)
+    match /complaintHistory/{historyId} {
+      allow read: if isActiveUser() && (
+        isAdmin()
+        || get(/databases/$(database)/documents/complaints/$(resource.data.complaintId)).data.citizenId == request.auth.uid
+        || get(/databases/$(database)/documents/complaints/$(resource.data.complaintId)).data.assignedWiremanId == request.auth.uid
+      );
+
+      allow create: if isActiveUser()
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // Citizen Feedback
+    match /feedback/{feedbackId} {
+      allow read: if isActiveUser() && (
+        isAdmin()
+        || resource.data.citizenId == request.auth.uid
+      );
+
+      allow create: if isCitizen()
+        && request.resource.data.citizenId == request.auth.uid
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && get(/databases/$(database)/documents/complaints/$(request.resource.data.complaintId)).data.citizenId == request.auth.uid
+        && get(/databases/$(database)/documents/complaints/$(request.resource.data.complaintId)).data.status == 'Verified';
+
+      allow update, delete: if false;
+    }
+
+    // Zones & Wards configuration
+    match /zones/{zoneId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow read: if isActiveUser() && (
+        resource.data.recipientId == request.auth.uid || isAdmin()
+      );
+      allow create: if isActiveUser();
+      allow update: if isActiveUser()
+        && resource.data.recipientId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+      allow delete: if false;
+    }
+
+    // System Settings
+    match /systemSettings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
