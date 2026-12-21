@@ -9,25 +9,26 @@ export const SPACING = {
 };
 
 export const RADIUS = {
-  sm: 6,
-  md: 10,
-  lg: 12,
+  sm: 8,
+  md: 14,
+  lg: 18,
+  xl: 24,
   pill: 999,
 };
 
 export const SHADOWS = {
   card: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
+    shadowColor: '#111B19',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
     elevation: 2,
   },
   elevated: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
+    shadowColor: '#111B19',
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowRadius: 14,
+    elevation: 5,
   },
 };

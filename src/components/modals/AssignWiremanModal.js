@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -6,17 +6,13 @@ import {
   FlatList,
   TouchableOpacity,
   StyleSheet,
-  SafeAreaView,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { X, CheckCircle2, Circle } from 'lucide-react-native';
 import AppButton from '../common/AppButton';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { AnimatedProgressBar } from '../common/ProgressIndicators';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
-/**
- * Modal for Admin to assign an active wireman to a Pending complaint.
- * Recommends wiremen matching zone & ward with lowest current workload,
- * while allowing manual override.
- */
 export default function AssignWiremanModal({
   visible,
   complaint,
@@ -27,6 +23,10 @@ export default function AssignWiremanModal({
   onConfirm,
 }) {
   const [selectedId, setSelectedId] = useState(null);
+
+  useEffect(() => {
+    setSelectedId(null);
+  }, [complaint?.complaintId, visible]);
 
   const rankedWiremen = useMemo(() => {
     if (!complaint) return [];
@@ -87,12 +87,11 @@ export default function AssignWiremanModal({
                   {complaint?.complaintId} • Pole {complaint?.poleId}
                 </Text>
               </View>
-              <TouchableOpacity onPress={onClose}>
-                <MaterialCommunityIcons
-                  name="close"
-                  size={22}
-                  color={COLORS.textSecondary}
-                />
+              <TouchableOpacity
+                onPress={onClose}
+                accessibilityLabel="Close assignment modal"
+              >
+                <X size={22} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -111,15 +110,25 @@ export default function AssignWiremanModal({
               renderItem={({ item, index }) => {
                 const isSelected = item.uid === effectiveSelectedId;
                 const isRecommended = index === 0 && item.sameZone;
+                const initials = (item.name || 'W')
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase();
+
                 return (
                   <TouchableOpacity
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                     onPress={() => setSelectedId(item.uid)}
                     style={[
                       styles.wiremanRow,
                       isSelected && styles.wiremanRowSelected,
                     ]}
                   >
+                    <View style={styles.avatar}>
+                      <Text style={styles.avatarText}>{initials}</Text>
+                    </View>
                     <View style={styles.wiremanInfo}>
                       <View style={styles.nameRow}>
                         <Text style={styles.wiremanName}>{item.name}</Text>
@@ -130,26 +139,35 @@ export default function AssignWiremanModal({
                         ) : null}
                       </View>
                       <Text style={styles.wiremanMeta}>
-                        {item.employeeId ? `ID: ${item.employeeId} • ` : ''}
+                        {item.employeeId ? `${item.employeeId} • ` : ''}
                         {item.zone} • {item.ward}
                       </Text>
-                      <Text style={styles.workloadText}>
-                        Active Workload: {item.workload} task(s)
-                      </Text>
+                      <View style={styles.workloadWrap}>
+                        <Text style={styles.workloadText}>
+                          Active Workload: {item.workload} task(s)
+                        </Text>
+                        <AnimatedProgressBar
+                          progress={Math.min(1, item.workload / 6)}
+                          color={
+                            item.workload > 4
+                              ? COLORS.warning
+                              : COLORS.secondary
+                          }
+                          height={5}
+                        />
+                      </View>
                     </View>
-                    <MaterialCommunityIcons
-                      name={
-                        isSelected ? 'radiobox-marked' : 'radiobox-blank'
-                      }
-                      size={22}
-                      color={isSelected ? COLORS.secondary : COLORS.textMuted}
-                    />
+                    {isSelected ? (
+                      <CheckCircle2 size={22} color={COLORS.deepForest} />
+                    ) : (
+                      <Circle size={22} color={COLORS.border} />
+                    )}
                   </TouchableOpacity>
                 );
               }}
               ListEmptyComponent={
                 <Text style={styles.emptyText}>
-                  No active wiremen found. Add or activate a wireman in Wireman Management.
+                  No active wiremen found. Add or activate a wireman in Workforce.
                 </Text>
               }
             />
@@ -164,6 +182,7 @@ export default function AssignWiremanModal({
               <AppButton
                 title="Confirm Assignment"
                 onPress={handleConfirm}
+                variant="lime"
                 loading={loading}
                 disabled={!selectedWireman}
                 style={styles.footerBtn}
@@ -179,16 +198,16 @@ export default function AssignWiremanModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'rgba(17, 27, 25, 0.55)',
     justifyContent: 'flex-end',
   },
   sheetContainer: {
-    maxHeight: '85%',
+    maxHeight: '86%',
   },
   sheet: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
     paddingBottom: SPACING.lg,
   },
   header: {
@@ -201,7 +220,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...TYPOGRAPHY.h2,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   subtitle: {
     ...TYPOGRAPHY.caption,
@@ -209,17 +228,19 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   complaintSummary: {
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.background,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm + 2,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
   summaryText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.primary,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
   list: {
-    maxHeight: 340,
+    maxHeight: 360,
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.md,
   },
@@ -227,53 +248,68 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: SPACING.md,
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.sm + 2,
+    gap: SPACING.md,
   },
   wiremanRowSelected: {
-    borderColor: COLORS.secondary,
-    backgroundColor: COLORS.secondaryLight,
+    borderColor: COLORS.deepForest,
+    backgroundColor: COLORS.accentLight,
+  },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: COLORS.deepForest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontFamily: FONTS.headingBold,
+    fontSize: 14,
+    color: COLORS.electricLime,
   },
   wiremanInfo: {
     flex: 1,
-    marginRight: SPACING.sm,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: SPACING.xs + 2,
+    gap: 6,
   },
   wiremanName: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
   },
   recBadge: {
-    backgroundColor: COLORS.accentLight,
-    borderWidth: 1,
-    borderColor: COLORS.accent,
+    backgroundColor: COLORS.electricLime,
     borderRadius: RADIUS.pill,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 1,
+    paddingVertical: 2,
   },
   recText: {
     ...TYPOGRAPHY.caption,
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.primary,
+    fontSize: 10,
+    fontFamily: FONTS.bodyBold,
+    color: COLORS.deepForest,
   },
   wiremanMeta: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
+  workloadWrap: {
+    marginTop: 6,
+    gap: 4,
+  },
   workloadText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.secondary,
-    fontWeight: '600',
-    marginTop: 2,
+    fontSize: 11,
+    fontFamily: FONTS.bodyMedium,
+    color: COLORS.deepForest,
   },
   emptyText: {
     ...TYPOGRAPHY.body,

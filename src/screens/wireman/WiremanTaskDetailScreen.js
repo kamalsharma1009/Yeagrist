@@ -1,20 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
   ScrollView,
   Image,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import {
+  ArrowLeft,
+  Navigation,
+  Camera,
+  Image as ImageIcon,
+  Trash2,
+  Wrench,
+  CheckCircle2,
+  ShieldCheck,
+} from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -36,10 +44,13 @@ import MunicipalBranding from '../../components/common/MunicipalBranding';
 import AppCard from '../../components/common/AppCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import ComplaintTimeline from '../../components/common/ComplaintTimeline';
+import ComplaintMapPreview from '../../components/common/ComplaintMapPreview';
+import { StepProgressBar } from '../../components/common/ProgressIndicators';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
 import AppInput from '../../components/common/AppInput';
 import AppButton from '../../components/common/AppButton';
-import ComplaintMapPreview from '../../components/common/ComplaintMapPreview';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 function InfoRow({ label, value }) {
   if (!value) return null;
@@ -103,7 +114,14 @@ export default function WiremanTaskDetailScreen({ route, navigation }) {
   const isAssignedToCurrentWireman =
     complaint?.assignedWiremanId && complaint.assignedWiremanId === user?.uid;
 
-  const handleOpenMaps = async () => {
+  const repairStep = useMemo(() => {
+    if (!complaint) return 0;
+    if (complaint.status === COMPLAINT_STATUS.ASSIGNED) return 0;
+    if (complaint.status === COMPLAINT_STATUS.IN_PROGRESS) return 1;
+    return 2;
+  }, [complaint]);
+
+  const handleNavigate = async () => {
     try {
       await openCoordinatesInMaps(
         complaint?.latitude,
@@ -111,7 +129,7 @@ export default function WiremanTaskDetailScreen({ route, navigation }) {
         `Pole ${complaint?.poleId || ''}`
       );
     } catch (err) {
-      Alert.alert('Map Error', err.message);
+      Alert.alert('Navigation Error', err.message);
     }
   };
 
@@ -183,7 +201,7 @@ export default function WiremanTaskDetailScreen({ route, navigation }) {
       });
       Alert.alert(
         'Repair Submitted',
-        'Completion photograph and notes saved. Complaint is now awaiting administrator verification.'
+        'Completion photograph and notes saved. Awaiting administrator verification.'
       );
     } catch (err) {
       Alert.alert('Submission Failed', err.message);
@@ -200,11 +218,7 @@ export default function WiremanTaskDetailScreen({ route, navigation }) {
           style={styles.backBtn}
           accessibilityLabel="Go back"
         >
-          <MaterialCommunityIcons
-            name="arrow-left"
-            size={22}
-            color={COLORS.textOnPrimary}
-          />
+          <ArrowLeft size={20} color={COLORS.textOnDark} />
         </TouchableOpacity>
         <MunicipalBranding
           variant="compact"
@@ -213,198 +227,225 @@ export default function WiremanTaskDetailScreen({ route, navigation }) {
         />
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+      {complaint ? (
+        <View style={styles.progressBarWrap}>
+          <StepProgressBar
+            steps={['Assigned', 'In Progress', 'Completed']}
+            currentStep={repairStep}
+          />
         </View>
-      ) : !complaint ? (
-        <View style={styles.pad}>
-          <AppCard style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>Task Not Found</Text>
-          </AppCard>
-        </View>
-      ) : (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+      ) : null}
+
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={2} />
+          </View>
+        ) : !complaint ? (
+          <View style={styles.pad}>
+            <EmptyState
+              type="no-tasks"
+              title="Task Not Found"
+              subtitle="This task record could not be loaded."
+            />
+          </View>
+        ) : (
+          <KeyboardAvoidingView
+            style={styles.flex}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            <AppCard style={styles.card}>
-              <View style={styles.headerRow}>
-                <View style={styles.flex}>
-                  <Text style={styles.complaintId}>{complaint.complaintId}</Text>
-                  <Text style={styles.dateText}>
-                    Assigned: {formatDateTime(complaint.assignedAt || complaint.createdAt)}
-                  </Text>
-                </View>
-                <StatusBadge status={complaint.status} />
-              </View>
-
-              <Text style={styles.issueTitle}>{complaint.issueType}</Text>
-              <Text style={styles.descriptionText}>{complaint.description}</Text>
-
-              <View style={styles.divider} />
-
-              <InfoRow label="Pole ID" value={complaint.poleId} />
-              <InfoRow
-                label="Zone / Ward"
-                value={`${complaint.zone} • ${complaint.ward}`}
-              />
-              <InfoRow label="Citizen Name" value={complaint.citizenName} />
-
-              <ComplaintMapPreview
-                latitude={complaint.latitude}
-                longitude={complaint.longitude}
-                poleId={complaint.poleId}
-                title={complaint.issueType}
-              />
-
-              {complaint.complaintPhotoBase64 ? (
-                <View style={styles.photoBox}>
-                  <Text style={styles.photoLabel}>Citizen Submitted Photograph</Text>
-                  <Image
-                    source={{
-                      uri: formatBase64DataUri(complaint.complaintPhotoBase64),
-                    }}
-                    style={styles.photo}
-                    resizeMode="cover"
-                  />
-                </View>
-              ) : null}
-            </AppCard>
-
-            {isAssignedToCurrentWireman &&
-            complaint.status === COMPLAINT_STATUS.ASSIGNED ? (
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
               <AppCard style={styles.card}>
-                <Text style={styles.sectionTitle}>Start Repair Work</Text>
-                <Text style={styles.helperText}>
-                  Mark this task as In Progress once you arrive at the pole and begin inspection/repair.
-                </Text>
-                <AppButton
-                  title="Start Repair"
-                  onPress={handleStartRepair}
-                  loading={startingRepair}
-                  icon="wrench-outline"
-                />
-              </AppCard>
-            ) : null}
-
-            {isAssignedToCurrentWireman &&
-            complaint.status === COMPLAINT_STATUS.IN_PROGRESS ? (
-              <AppCard style={styles.card}>
-                <Text style={styles.sectionTitle}>Complete Repair</Text>
-                <Text style={styles.helperText}>
-                  Describe the repair performed and upload a mandatory completion photograph.
-                </Text>
-
-                <Controller
-                  control={control}
-                  name="repairDescription"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <AppInput
-                      label="Repair Description"
-                      placeholder="e.g., Replaced faulty LED driver and tested pole supply..."
-                      value={value}
-                      onChangeText={onChange}
-                      onBlur={onBlur}
-                      error={errors.repairDescription?.message}
-                      multiline
-                      numberOfLines={3}
-                      autoCapitalize="sentences"
-                      required
-                    />
-                  )}
-                />
-
-                <Text style={styles.photoFieldLabel}>
-                  Completion Photograph <Text style={styles.required}>*</Text>
-                </Text>
-                <View style={styles.photoActions}>
-                  <AppButton
-                    title="Camera"
-                    onPress={() => handlePickRepairPhoto('camera')}
-                    loading={processingPhoto}
-                    variant="outline"
-                    icon="camera-outline"
-                    style={styles.halfBtn}
-                  />
-                  <AppButton
-                    title="Gallery"
-                    onPress={() => handlePickRepairPhoto('gallery')}
-                    loading={processingPhoto}
-                    variant="outline"
-                    icon="image-outline"
-                    style={styles.halfBtn}
-                  />
+                <View style={styles.headerRow}>
+                  <View style={styles.flex}>
+                    <Text style={styles.complaintId}>
+                      {complaint.complaintId}
+                    </Text>
+                    <Text style={styles.dateText}>
+                      Assigned:{' '}
+                      {formatDateTime(
+                        complaint.assignedAt || complaint.createdAt
+                      )}
+                    </Text>
+                  </View>
+                  <StatusBadge status={complaint.status} />
                 </View>
 
-                {photoError ? (
-                  <Text style={styles.errorText}>{photoError}</Text>
+                <Text style={styles.issueTitle}>{complaint.issueType}</Text>
+                <Text style={styles.descriptionText}>
+                  {complaint.description}
+                </Text>
+
+                <View style={styles.divider} />
+
+                <InfoRow label="Pole ID" value={complaint.poleId} />
+                <InfoRow
+                  label="Zone / Ward"
+                  value={`${complaint.zone} • ${complaint.ward}`}
+                />
+                <InfoRow label="Citizen" value={complaint.citizenName} />
+
+                {complaint.latitude != null && complaint.longitude != null ? (
+                  <AppButton
+                    title="Navigate to Pole Location"
+                    onPress={handleNavigate}
+                    variant="outline"
+                    icon={Navigation}
+                    style={styles.navBtn}
+                  />
                 ) : null}
 
-                {repairPhoto ? (
-                  <View style={styles.previewBox}>
+                <ComplaintMapPreview
+                  latitude={complaint.latitude}
+                  longitude={complaint.longitude}
+                  poleId={complaint.poleId}
+                  title={complaint.issueType}
+                />
+
+                {complaint.complaintPhotoBase64 ? (
+                  <View style={styles.photoBox}>
+                    <Text style={styles.photoLabel}>
+                      Citizen Submitted Photograph
+                    </Text>
                     <Image
-                      source={{ uri: repairPhoto.base64 }}
-                      style={styles.previewImage}
+                      source={{
+                        uri: formatBase64DataUri(complaint.complaintPhotoBase64),
+                      }}
+                      style={styles.photo}
                       resizeMode="cover"
                     />
-                    <View style={styles.previewFooter}>
-                      <Text style={styles.sizeText}>
-                        Compressed: {repairPhoto.sizeKB} KB
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => setRepairPhoto(null)}
-                        style={styles.removeBtn}
-                      >
-                        <MaterialCommunityIcons
-                          name="delete-outline"
-                          size={16}
-                          color={COLORS.error}
-                        />
-                        <Text style={styles.removeText}>Remove</Text>
-                      </TouchableOpacity>
-                    </View>
                   </View>
                 ) : null}
+              </AppCard>
 
-                <AppButton
-                  title="Submit Repair"
-                  onPress={handleSubmit(onSubmitRepair)}
-                  loading={submittingRepair}
-                  icon="check-circle-outline"
-                  style={styles.submitRepairBtn}
+              {isAssignedToCurrentWireman &&
+              complaint.status === COMPLAINT_STATUS.ASSIGNED ? (
+                <AppCard variant="dark" style={styles.card}>
+                  <Text style={styles.darkSectionTitle}>Ready to Begin?</Text>
+                  <Text style={styles.darkHelperText}>
+                    Tap below once you arrive at Pole {complaint.poleId} to mark this repair In Progress.
+                  </Text>
+                  <AppButton
+                    title="Start Repair"
+                    onPress={handleStartRepair}
+                    loading={startingRepair}
+                    variant="lime"
+                    size="lg"
+                    icon={Wrench}
+                  />
+                </AppCard>
+              ) : null}
+
+              {isAssignedToCurrentWireman &&
+              complaint.status === COMPLAINT_STATUS.IN_PROGRESS ? (
+                <AppCard style={styles.card}>
+                  <Text style={styles.sectionTitle}>Complete Repair</Text>
+                  <Text style={styles.helperText}>
+                    Record the work performed and attach a clear completion photograph.
+                  </Text>
+
+                  <Controller
+                    control={control}
+                    name="repairDescription"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <AppInput
+                        label="Repair Description"
+                        placeholder="e.g., Replaced faulty LED driver and tested pole supply..."
+                        value={value}
+                        onChangeText={onChange}
+                        onBlur={onBlur}
+                        error={errors.repairDescription?.message}
+                        multiline
+                        numberOfLines={3}
+                        autoCapitalize="sentences"
+                        required
+                      />
+                    )}
+                  />
+
+                  <Text style={styles.photoFieldLabel}>
+                    Completion Photograph <Text style={styles.required}>*</Text>
+                  </Text>
+                  <View style={styles.photoActions}>
+                    <AppButton
+                      title="Camera"
+                      onPress={() => handlePickRepairPhoto('camera')}
+                      loading={processingPhoto}
+                      variant="outline"
+                      icon={Camera}
+                      style={styles.halfBtn}
+                    />
+                    <AppButton
+                      title="Gallery"
+                      onPress={() => handlePickRepairPhoto('gallery')}
+                      loading={processingPhoto}
+                      variant="outline"
+                      icon={ImageIcon}
+                      style={styles.halfBtn}
+                    />
+                  </View>
+
+                  {photoError ? (
+                    <Text style={styles.errorText}>{photoError}</Text>
+                  ) : null}
+
+                  {repairPhoto ? (
+                    <View style={styles.previewBox}>
+                      <Image
+                        source={{ uri: repairPhoto.base64 }}
+                        style={styles.previewImage}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.previewFooter}>
+                        <Text style={styles.sizeText}>
+                          Compressed: {repairPhoto.sizeKB} KB
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => setRepairPhoto(null)}
+                          style={styles.removeBtn}
+                        >
+                          <Trash2 size={15} color={COLORS.error} />
+                          <Text style={styles.removeText}>Remove</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <AppButton
+                    title="Submit Repair"
+                    onPress={handleSubmit(onSubmitRepair)}
+                    loading={submittingRepair}
+                    size="lg"
+                    icon={CheckCircle2}
+                    style={styles.submitRepairBtn}
+                  />
+                </AppCard>
+              ) : null}
+
+              {complaint.status === COMPLAINT_STATUS.COMPLETED ? (
+                <AppCard style={styles.noticeCard}>
+                  <ShieldCheck size={22} color={COLORS.secondary} />
+                  <Text style={styles.noticeText}>
+                    Repair submitted. Awaiting verification and closure by the Municipal Administrator.
+                  </Text>
+                </AppCard>
+              ) : null}
+
+              <AppCard style={styles.card}>
+                <Text style={styles.sectionTitle}>Repair Timeline</Text>
+                <ComplaintTimeline
+                  history={history}
+                  repairPhotoBase64={complaint.repairPhotoBase64}
                 />
               </AppCard>
-            ) : null}
-
-            {complaint.status === COMPLAINT_STATUS.COMPLETED ? (
-              <AppCard style={styles.noticeCard}>
-                <MaterialCommunityIcons
-                  name="shield-check-outline"
-                  size={22}
-                  color={COLORS.secondary}
-                />
-                <Text style={styles.noticeText}>
-                  Repair submitted. Awaiting verification and closure by the Municipal Administrator.
-                </Text>
-              </AppCard>
-            ) : null}
-
-            <AppCard style={styles.card}>
-              <Text style={styles.sectionTitle}>Complaint History</Text>
-              <ComplaintTimeline
-                history={history}
-                repairPhotoBase64={complaint.repairPhotoBase64}
-              />
-            </AppCard>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      )}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -412,37 +453,40 @@ export default function WiremanTaskDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
   },
   backBtn: {
-    marginRight: SPACING.md,
-    padding: 4,
-  },
-  centerBox: {
-    flex: 1,
-    justifyContent: 'center',
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
     alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.md,
+  },
+  progressBarWrap: {
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.sm + 2,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  contentWrap: {
+    flex: 1,
+    backgroundColor: COLORS.background,
   },
   pad: {
     padding: SPACING.lg,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
   },
   scrollContent: {
     padding: SPACING.lg,
@@ -459,7 +503,8 @@ const styles = StyleSheet.create({
   },
   complaintId: {
     ...TYPOGRAPHY.label,
-    color: COLORS.primary,
+    fontFamily: FONTS.headingBold,
+    color: COLORS.deepForest,
     fontSize: 15,
   },
   dateText: {
@@ -469,13 +514,13 @@ const styles = StyleSheet.create({
   },
   issueTitle: {
     ...TYPOGRAPHY.h2,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
     marginBottom: SPACING.xs,
   },
   descriptionText: {
     ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
-    lineHeight: 20,
+    lineHeight: 21,
   },
   divider: {
     height: 1,
@@ -485,7 +530,7 @@ const styles = StyleSheet.create({
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 6,
   },
   infoLabel: {
     ...TYPOGRAPHY.caption,
@@ -493,31 +538,14 @@ const styles = StyleSheet.create({
   },
   infoValue: {
     ...TYPOGRAPHY.body,
-    color: COLORS.textPrimary,
-    fontWeight: '600',
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
     textAlign: 'right',
     flex: 1,
     marginLeft: SPACING.md,
   },
-  mapsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.secondaryLight,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.md,
+  navBtn: {
     marginTop: SPACING.md,
-  },
-  mapsTextCol: {
-    flex: 1,
-    marginLeft: SPACING.sm,
-  },
-  mapsLabel: {
-    ...TYPOGRAPHY.caption,
-    color: COLORS.primary,
-  },
-  mapsLink: {
-    ...TYPOGRAPHY.label,
-    color: COLORS.secondary,
   },
   photoBox: {
     marginTop: SPACING.md,
@@ -528,19 +556,29 @@ const styles = StyleSheet.create({
   },
   photoLabel: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.primary,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
     backgroundColor: COLORS.background,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 7,
   },
   photo: {
     width: '100%',
     height: 210,
   },
+  darkSectionTitle: {
+    ...TYPOGRAPHY.h2,
+    color: COLORS.textOnDark,
+    marginBottom: 4,
+  },
+  darkHelperText: {
+    ...TYPOGRAPHY.body,
+    color: COLORS.textOnDarkMuted,
+    marginBottom: SPACING.lg,
+  },
   sectionTitle: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
     marginBottom: SPACING.xs,
   },
   helperText: {
@@ -551,7 +589,7 @@ const styles = StyleSheet.create({
   photoFieldLabel: {
     ...TYPOGRAPHY.label,
     color: COLORS.textPrimary,
-    marginBottom: SPACING.xs + 2,
+    marginBottom: 6,
   },
   required: {
     color: COLORS.error,
@@ -583,22 +621,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: SPACING.sm + 2,
+    padding: SPACING.md,
     backgroundColor: COLORS.surface,
   },
   sizeText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.secondary,
+    fontFamily: FONTS.bodyMedium,
   },
   removeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
   },
   removeText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.error,
-    fontWeight: '600',
-    marginLeft: 4,
+    fontFamily: FONTS.bodySemiBold,
   },
   submitRepairBtn: {
     marginTop: SPACING.lg,
@@ -606,14 +645,15 @@ const styles = StyleSheet.create({
   noticeCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.secondaryLight,
+    gap: SPACING.sm + 2,
+    backgroundColor: COLORS.successBg,
     borderColor: COLORS.secondary,
     marginBottom: SPACING.lg,
   },
   noticeText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.primary,
+    fontFamily: FONTS.bodyMedium,
+    color: COLORS.deepForest,
     flex: 1,
     lineHeight: 18,
   },

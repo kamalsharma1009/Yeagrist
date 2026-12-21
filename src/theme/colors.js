@@ -1,67 +1,83 @@
 export const COLORS = {
-  // Brand & Municipal Identity
-  primary: '#142B4A', // Deep Navy Blue
-  primaryDark: '#0D1E35',
-  primaryLight: '#1E3F6B',
-  secondary: '#2457A7', // Royal Blue
-  secondaryLight: '#EBF2FC',
-  accent: '#C5A15B', // Muted Gold
-  accentLight: '#F9F4E8',
+  // URBANFLOW Brand & Core Surfaces
+  deepForest: '#111B19',
+  darkSurface: '#1D2924',
+  darkElevated: '#26352F',
+  electricLime: '#C8F36A',
+  limeMuted: 'rgba(200, 243, 106, 0.16)',
 
-  // Surfaces & Backgrounds
-  background: '#F5F7FA', // Soft Off-White
-  surface: '#FFFFFF', // Card background
-  surfaceAlt: '#EDF2F7',
-  border: '#E2E8F0',
-  divider: '#CBD5E1',
+  // Light Content Surfaces
+  background: '#F5F3ED', // Warm Ivory
+  surface: '#FFFFFF', // Soft White
+  surfaceAlt: '#ECE9E0',
+  border: '#D8D5CB', // Stone
+  divider: '#E5E2D9',
+
+  // Compatibility aliases
+  primary: '#111B19',
+  primaryDark: '#0A100F',
+  primaryLight: '#1D2924',
+  secondary: '#357F5B',
+  secondaryLight: '#E8F3EC',
+  accent: '#C8F36A',
+  accentLight: '#F3FCE0',
 
   // Typography
-  textPrimary: '#202A35', // Dark Charcoal
-  textSecondary: '#718096', // Slate Grey
-  textMuted: '#94A3B8',
+  textPrimary: '#111B19',
+  textSecondary: '#78827B',
+  textMuted: '#99A19B',
+  textOnDark: '#FFFFFF',
+  textOnDarkMuted: '#A7B1AB',
+  textOnLime: '#111B19',
   textOnPrimary: '#FFFFFF',
 
   // Semantic & Feedback
-  success: '#059669',
-  successBg: '#D1FAE5',
-  warning: '#D97706',
-  warningBg: '#FEF3C7',
-  error: '#DC2626',
-  errorBg: '#FEE2E2',
-  info: '#2563EB',
-  infoBg: '#DBEAFE',
+  success: '#357F5B',
+  successBg: '#E6F4EC',
+  warning: '#D99A37',
+  warningBg: '#FDF4E3',
+  error: '#D96B65',
+  errorBg: '#FBECEB',
+  info: '#668DD8',
+  infoBg: '#ECF1FA',
 
   // Complaint Status Palette
   status: {
     Pending: {
-      text: '#B45309',
-      bg: '#FEF3C7',
-      border: '#F59E0B',
+      text: '#A66E14',
+      bg: '#FDF4E3',
+      border: '#D99A37',
+      solid: '#D99A37',
     },
     Assigned: {
-      text: '#1D4ED8',
-      bg: '#DBEAFE',
-      border: '#3B82F6',
+      text: '#3862B5',
+      bg: '#ECF1FA',
+      border: '#668DD8',
+      solid: '#668DD8',
     },
     'In Progress': {
-      text: '#6D28D9',
-      bg: '#EDE9FE',
-      border: '#8B5CF6',
+      text: '#6A4BA3',
+      bg: '#F2EDF9',
+      border: '#9575CD',
+      solid: '#9575CD',
     },
     Completed: {
-      text: '#047857',
-      bg: '#D1FAE5',
-      border: '#10B981',
+      text: '#2B7A52',
+      bg: '#E8F6EE',
+      border: '#4DAD7C',
+      solid: '#4DAD7C',
     },
     Verified: {
-      text: '#065F46',
-      bg: '#ECFDF5',
-      border: '#059669',
+      text: '#215B3E',
+      bg: '#E2F2EA',
+      border: '#357F5B',
+      solid: '#357F5B',
     },
     Rejected: {
-      text: '#B91C1C',
-      bg: '#FEE2E2',
-      border: '#EF4444',
+      text: '#B0413B',
+      bg: '#FBECEB',
+      border: '#D96B65',
+      solid: '#D96B65',
     },
   },
 };

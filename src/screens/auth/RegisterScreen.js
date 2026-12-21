@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ArrowLeft, AlertCircle, Info } from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import { registerSchema } from '../../utils/validationSchemas';
@@ -22,7 +22,7 @@ import AppCard from '../../components/common/AppCard';
 import AppInput from '../../components/common/AppInput';
 import AppDropdown from '../../components/common/AppDropdown';
 import AppButton from '../../components/common/AppButton';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function RegisterScreen({ navigation }) {
   const { registerCitizen, isLoading, authError, clearError } = useAuth();
@@ -75,7 +75,22 @@ export default function RegisterScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <View style={styles.topBar}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          accessibilityLabel="Back to Sign In"
+        >
+          <ArrowLeft size={20} color={COLORS.textOnDark} />
+        </TouchableOpacity>
+        <MunicipalBranding
+          variant="compact"
+          subtitle="Citizen Registration"
+          dark
+        />
+      </View>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -85,35 +100,15 @@ export default function RegisterScreen({ navigation }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.headerRow}>
-            <TouchableOpacity
-              onPress={() => navigation.goBack()}
-              style={styles.backButton}
-              accessibilityLabel="Go back to sign in"
-            >
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={22}
-                color={COLORS.primary}
-              />
-            </TouchableOpacity>
-            <MunicipalBranding variant="compact" subtitle="Citizen Registration" />
-          </View>
-
           <AppCard style={styles.card}>
             <Text style={styles.cardTitle}>Create Citizen Account</Text>
             <Text style={styles.cardSubtitle}>
-              Register to submit and track street-light complaints in Ichalkaranji
+              Register to report street-light faults and track live repairs across Ichalkaranji.
             </Text>
 
             {authError ? (
               <View style={styles.errorBanner}>
-                <MaterialCommunityIcons
-                  name="alert-circle-outline"
-                  size={18}
-                  color={COLORS.error}
-                  style={styles.errorIcon}
-                />
+                <AlertCircle size={17} color={COLORS.error} />
                 <Text style={styles.errorBannerText}>{authError}</Text>
               </View>
             ) : null}
@@ -251,19 +246,14 @@ export default function RegisterScreen({ navigation }) {
             />
 
             <View style={styles.infoBox}>
-              <MaterialCommunityIcons
-                name="information-outline"
-                size={16}
-                color={COLORS.secondary}
-                style={styles.infoIcon}
-              />
+              <Info size={16} color={COLORS.secondary} />
               <Text style={styles.infoText}>
-                Public registration is for Citizens only. Wireman and Admin accounts are provisioned by Ichalkaranji Municipal Corporation.
+                Public registration is for Citizens only. Wireman and Admin accounts are provisioned by Ichalkaranji Mahanagarpalika.
               </Text>
             </View>
 
             <AppButton
-              title="Register Citizen Account"
+              title="Create Citizen Account"
               onPress={handleSubmit(onSubmit)}
               loading={isLoading}
               icon="account-plus-outline"
@@ -290,39 +280,40 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  scrollContent: {
+  topBar: {
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.xxxl,
-  },
-  headerRow: {
+    paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: SPACING.md,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
+  },
+  scrollContent: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xxxl,
   },
   card: {
     padding: SPACING.xl,
   },
   cardTitle: {
     ...TYPOGRAPHY.h2,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   cardSubtitle: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    marginTop: 4,
     marginBottom: SPACING.lg,
+    lineHeight: 18,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -330,12 +321,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.errorBg,
     borderWidth: 1,
     borderColor: COLORS.error,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.sm + 2,
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 4,
     marginBottom: SPACING.md,
-  },
-  errorIcon: {
-    marginRight: SPACING.sm,
+    gap: SPACING.sm,
   },
   errorBannerText: {
     ...TYPOGRAPHY.caption,
@@ -346,17 +335,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     backgroundColor: COLORS.secondaryLight,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.sm + 2,
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 4,
     marginBottom: SPACING.lg,
-  },
-  infoIcon: {
-    marginRight: SPACING.sm,
-    marginTop: 1,
+    gap: SPACING.sm,
   },
   infoText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
     flex: 1,
     lineHeight: 17,
   },
@@ -372,7 +358,8 @@ const styles = StyleSheet.create({
   },
   loginLink: {
     ...TYPOGRAPHY.label,
-    color: COLORS.secondary,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
     fontSize: 14,
   },
 });

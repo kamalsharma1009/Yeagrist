@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import { forgotPasswordSchema } from '../../utils/validationSchemas';
@@ -61,16 +61,16 @@ export default function ForgotPasswordScreen({ navigation }) {
               style={styles.backButton}
               accessibilityLabel="Back to Sign In"
             >
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={22}
-                color={COLORS.primary}
-              />
+              <ArrowLeft size={20} color={COLORS.textOnDark} />
             </TouchableOpacity>
-            <MunicipalBranding variant="compact" subtitle="Account Recovery" />
+            <MunicipalBranding
+              variant="compact"
+              subtitle="Account Recovery"
+              dark
+            />
           </View>
 
-          <AppCard style={styles.card}>
+          <AppCard variant="dark" style={styles.card}>
             <Text style={styles.cardTitle}>Reset Password</Text>
             <Text style={styles.cardSubtitle}>
               Enter your registered email address to receive password reset instructions.
@@ -78,12 +78,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
             {resetSent ? (
               <View style={styles.successBanner}>
-                <MaterialCommunityIcons
-                  name="check-circle-outline"
-                  size={18}
-                  color={COLORS.success}
-                  style={styles.errorIcon}
-                />
+                <CheckCircle2 size={17} color={COLORS.electricLime} />
                 <Text style={styles.successBannerText}>
                   Password reset instructions have been sent to your registered email address.
                 </Text>
@@ -92,12 +87,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
             {authError ? (
               <View style={styles.errorBanner}>
-                <MaterialCommunityIcons
-                  name="alert-circle-outline"
-                  size={18}
-                  color={COLORS.error}
-                  style={styles.errorIcon}
-                />
+                <AlertCircle size={17} color={COLORS.error} />
                 <Text style={styles.errorBannerText}>{authError}</Text>
               </View>
             ) : null}
@@ -115,6 +105,7 @@ export default function ForgotPasswordScreen({ navigation }) {
                   error={errors.email?.message}
                   leftIcon="email-outline"
                   keyboardType="email-address"
+                  dark
                   required
                 />
               )}
@@ -124,6 +115,7 @@ export default function ForgotPasswordScreen({ navigation }) {
               title="Send Reset Link"
               onPress={handleSubmit(onSubmit)}
               loading={isLoading}
+              variant="lime"
               icon="email-send-outline"
               style={styles.submitButton}
             />
@@ -144,7 +136,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
@@ -152,7 +144,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.md,
     paddingBottom: SPACING.xxl,
   },
   headerRow: {
@@ -163,10 +155,8 @@ const styles = StyleSheet.create({
   backButton: {
     width: 40,
     height: 40,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: SPACING.md,
@@ -175,12 +165,12 @@ const styles = StyleSheet.create({
     padding: SPACING.xl,
   },
   cardTitle: {
-    ...TYPOGRAPHY.h2,
-    color: COLORS.primary,
+    ...TYPOGRAPHY.h1,
+    color: COLORS.textOnDark,
   },
   cardSubtitle: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textSecondary,
+    color: COLORS.textOnDarkMuted,
     marginTop: 4,
     marginBottom: SPACING.lg,
     lineHeight: 18,
@@ -188,34 +178,33 @@ const styles = StyleSheet.create({
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.errorBg,
+    backgroundColor: 'rgba(217, 107, 101, 0.14)',
     borderWidth: 1,
     borderColor: COLORS.error,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.sm + 2,
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 4,
     marginBottom: SPACING.md,
-  },
-  errorIcon: {
-    marginRight: SPACING.sm,
+    gap: SPACING.sm,
   },
   errorBannerText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.error,
+    color: '#F6ABA7',
     flex: 1,
   },
   successBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.successBg,
+    backgroundColor: 'rgba(200, 243, 106, 0.12)',
     borderWidth: 1,
-    borderColor: COLORS.success,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.sm + 2,
+    borderColor: COLORS.electricLime,
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 4,
     marginBottom: SPACING.md,
+    gap: SPACING.sm,
   },
   successBannerText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.success,
+    color: COLORS.electricLime,
     flex: 1,
   },
   submitButton: {
@@ -227,6 +216,6 @@ const styles = StyleSheet.create({
   },
   backToLoginText: {
     ...TYPOGRAPHY.label,
-    color: COLORS.secondary,
+    color: COLORS.electricLime,
   },
 });

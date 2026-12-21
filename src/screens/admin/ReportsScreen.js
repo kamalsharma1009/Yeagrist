@@ -3,11 +3,11 @@ import {
   View,
   Text,
   ScrollView,
-  ActivityIndicator,
   Alert,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { FileText, FileSpreadsheet, ClipboardList, Clock, CheckCircle2 } from 'lucide-react-native';
 
 import {
   getActiveZones,
@@ -25,7 +25,9 @@ import MunicipalBranding from '../../components/common/MunicipalBranding';
 import AppCard from '../../components/common/AppCard';
 import StatCard from '../../components/cards/StatCard';
 import AppButton from '../../components/common/AppButton';
-import { COLORS, TYPOGRAPHY, SPACING } from '../../theme';
+import { AnimatedProgressBar } from '../../components/common/ProgressIndicators';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING } from '../../theme';
 
 export default function ReportsScreen() {
   const [complaints, setComplaints] = useState([]);
@@ -70,7 +72,7 @@ export default function ReportsScreen() {
   const handleExportPdf = async () => {
     setExportingPdf(true);
     try {
-      await exportReportToPDF(report);
+      await exportReportToPDF(report, complaints);
     } catch (err) {
       Alert.alert('PDF Export Failed', err.message);
     } finally {
@@ -94,119 +96,132 @@ export default function ReportsScreen() {
       <View style={styles.topBar}>
         <MunicipalBranding
           variant="compact"
-          subtitle="Municipal Reports & Exports"
+          subtitle="Analytics & Reports"
           dark
         />
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.exportRow}>
-            <AppButton
-              title="Export PDF"
-              onPress={handleExportPdf}
-              loading={exportingPdf}
-              icon="file-pdf-box"
-              style={styles.exportBtn}
-            />
-            <AppButton
-              title="Export Excel"
-              onPress={handleExportExcel}
-              loading={exportingExcel}
-              variant="secondary"
-              icon="microsoft-excel"
-              style={styles.exportBtn}
-            />
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={3} />
           </View>
-
-          <View style={styles.statsRow}>
-            <StatCard
-              label="Total"
-              value={report.summary.total}
-              accentColor={COLORS.primary}
-            />
-            <StatCard
-              label="Pending"
-              value={report.summary.pending}
-              accentColor={COLORS.status.Pending.border}
-            />
-            <StatCard
-              label="Completed"
-              value={report.summary.completed}
-              accentColor={COLORS.status.Completed.border}
-            />
-          </View>
-
-          <AppCard style={styles.card}>
-            <Text style={styles.sectionTitle}>Zone & Ward Summary</Text>
-            {report.zoneStats.map((z) => (
-              <View key={z.zoneName} style={styles.zoneBlock}>
-                <View style={styles.tableRowHeader}>
-                  <Text style={[styles.colName, styles.bold]}>{z.zoneName}</Text>
-                  <Text style={[styles.colNum, styles.bold]}>T:{z.total}</Text>
-                  <Text style={[styles.colNum, styles.bold]}>P:{z.pending}</Text>
-                  <Text style={[styles.colNum, styles.bold]}>C:{z.completed}</Text>
-                </View>
-                {z.wards.map((w) => (
-                  <View key={w.wardName} style={styles.tableRow}>
-                    <Text style={styles.colName}>  {w.wardName}</Text>
-                    <Text style={styles.colNum}>{w.total}</Text>
-                    <Text style={styles.colNum}>{w.pending}</Text>
-                    <Text style={styles.colNum}>{w.completed}</Text>
-                  </View>
-                ))}
-              </View>
-            ))}
-          </AppCard>
-
-          <AppCard style={styles.card}>
-            <Text style={styles.sectionTitle}>Wireman Performance</Text>
-            {report.wiremanStats.length === 0 ? (
-              <Text style={styles.emptyText}>No wiremen registered yet.</Text>
-            ) : (
-              report.wiremanStats.map((w) => (
-                <View key={w.name + w.employeeId} style={styles.tableRow}>
-                  <View style={styles.colName}>
-                    <Text style={styles.boldText}>{w.name}</Text>
-                    <Text style={styles.subText}>
-                      {w.employeeId} • {w.zone}
-                    </Text>
-                  </View>
-                  <Text style={styles.colNum}>
-                    {w.completed}/{w.assignedTotal}
-                  </Text>
-                  <Text style={[styles.colNum, styles.rateText]}>{w.rate}%</Text>
-                </View>
-              ))
-            )}
-          </AppCard>
-
-          <AppCard style={styles.card}>
-            <Text style={styles.sectionTitle}>
-              7-Day Complaint Resolution Trend
-            </Text>
-            <View style={styles.tableRowHeader}>
-              <Text style={[styles.colName, styles.bold]}>Date</Text>
-              <Text style={[styles.colNum, styles.bold]}>Registered</Text>
-              <Text style={[styles.colNum, styles.bold]}>Resolved</Text>
+        ) : (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.exportRow}>
+              <AppButton
+                title="Export PDF"
+                onPress={handleExportPdf}
+                loading={exportingPdf}
+                variant="lime"
+                icon={FileText}
+                style={styles.exportBtn}
+              />
+              <AppButton
+                title="Export Excel"
+                onPress={handleExportExcel}
+                loading={exportingExcel}
+                variant="primary"
+                icon={FileSpreadsheet}
+                style={styles.exportBtn}
+              />
             </View>
-            {report.trends.map((t) => (
-              <View key={t.label} style={styles.tableRow}>
-                <Text style={styles.colName}>{t.label}</Text>
-                <Text style={styles.colNum}>{t.registered}</Text>
-                <Text style={styles.colNum}>{t.resolved}</Text>
+
+            <View style={styles.statsRow}>
+              <StatCard
+                label="Total"
+                value={report.summary.total}
+                icon={ClipboardList}
+                accentColor={COLORS.deepForest}
+              />
+              <StatCard
+                label="Pending"
+                value={report.summary.pending}
+                icon={Clock}
+                accentColor={COLORS.status.Pending.solid}
+              />
+              <StatCard
+                label="Completed"
+                value={report.summary.completed}
+                icon={CheckCircle2}
+                accentColor={COLORS.status.Completed.solid}
+              />
+            </View>
+
+            <AppCard style={styles.card}>
+              <Text style={styles.sectionTitle}>Zone Performance</Text>
+              {report.zoneStats.map((z) => {
+                const ratio = z.total > 0 ? z.completed / z.total : 0;
+                return (
+                  <View key={z.zoneName} style={styles.zoneBlock}>
+                    <View style={styles.zoneHeader}>
+                      <Text style={styles.bold}>{z.zoneName}</Text>
+                      <Text style={styles.subText}>
+                        {z.completed}/{z.total} resolved • {z.pending} pending
+                      </Text>
+                    </View>
+                    <AnimatedProgressBar
+                      progress={ratio}
+                      color={COLORS.secondary}
+                      height={7}
+                    />
+                  </View>
+                );
+              })}
+            </AppCard>
+
+            <AppCard style={styles.card}>
+              <Text style={styles.sectionTitle}>Wireman Performance</Text>
+              {report.wiremanStats.length === 0 ? (
+                <Text style={styles.emptyText}>No wiremen registered yet.</Text>
+              ) : (
+                report.wiremanStats.map((w) => (
+                  <View key={w.name + w.employeeId} style={styles.wiremanRow}>
+                    <View style={styles.wiremanTop}>
+                      <View style={styles.flex}>
+                        <Text style={styles.boldText}>{w.name}</Text>
+                        <Text style={styles.subText}>
+                          {w.employeeId} • {w.zone}
+                        </Text>
+                      </View>
+                      <Text style={styles.rateText}>
+                        {w.completed}/{w.assignedTotal} ({w.rate}%)
+                      </Text>
+                    </View>
+                    <AnimatedProgressBar
+                      progress={w.rate / 100}
+                      color={COLORS.electricLime}
+                      trackColor={COLORS.surfaceAlt}
+                      height={6}
+                    />
+                  </View>
+                ))
+              )}
+            </AppCard>
+
+            <AppCard style={styles.card}>
+              <Text style={styles.sectionTitle}>
+                7-Day Resolution Trend
+              </Text>
+              <View style={styles.tableRowHeader}>
+                <Text style={[styles.colName, styles.bold]}>Date</Text>
+                <Text style={[styles.colNum, styles.bold]}>Registered</Text>
+                <Text style={[styles.colNum, styles.bold]}>Resolved</Text>
               </View>
-            ))}
-          </AppCard>
-        </ScrollView>
-      )}
+              {report.trends.map((t) => (
+                <View key={t.label} style={styles.tableRow}>
+                  <Text style={styles.colName}>{t.label}</Text>
+                  <Text style={styles.colNum}>{t.registered}</Text>
+                  <Text style={styles.colNum}>{t.resolved}</Text>
+                </View>
+              ))}
+            </AppCard>
+          </ScrollView>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -214,17 +229,22 @@ export default function ReportsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
+  },
+  flex: {
+    flex: 1,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
   },
-  centerBox: {
+  contentWrap: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  pad: {
+    padding: SPACING.lg,
   },
   scrollContent: {
     padding: SPACING.lg,
@@ -248,11 +268,26 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
     marginBottom: SPACING.md,
   },
   zoneBlock: {
     marginBottom: SPACING.md,
+    gap: 6,
+  },
+  zoneHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  wiremanRow: {
+    marginBottom: SPACING.md,
+    gap: 6,
+  },
+  wiremanTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   tableRowHeader: {
     flexDirection: 'row',
@@ -263,35 +298,36 @@ const styles = StyleSheet.create({
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.surfaceAlt,
   },
   colName: {
     flex: 2,
     ...TYPOGRAPHY.body,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
   },
   colNum: {
     flex: 1,
     ...TYPOGRAPHY.body,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
     textAlign: 'right',
   },
   bold: {
-    fontWeight: '700',
-    color: COLORS.primary,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
   boldText: {
     ...TYPOGRAPHY.label,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
   },
   subText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
   },
   rateText: {
-    fontWeight: '700',
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodySemiBold,
     color: COLORS.secondary,
   },
   emptyText: {

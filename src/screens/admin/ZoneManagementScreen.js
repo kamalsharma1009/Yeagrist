@@ -7,12 +7,11 @@ import {
   Modal,
   ScrollView,
   Switch,
-  ActivityIndicator,
   Alert,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ArrowLeft, Plus, X, Pencil, CheckCircle2, Database } from 'lucide-react-native';
 
 import {
   createZone,
@@ -25,7 +24,9 @@ import MunicipalBranding from '../../components/common/MunicipalBranding';
 import AppCard from '../../components/common/AppCard';
 import AppInput from '../../components/common/AppInput';
 import AppButton from '../../components/common/AppButton';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function ZoneManagementScreen({ navigation }) {
   const [zones, setZones] = useState([]);
@@ -85,7 +86,6 @@ export default function ZoneManagementScreen({ navigation }) {
   };
 
   const handleSaveZone = async () => {
-    // Include any pending ward text the user typed but didn't tap "+ Add" on
     const pendingParts = wardInput
       .split(',')
       .map((s) => s.trim())
@@ -145,108 +145,94 @@ export default function ZoneManagementScreen({ navigation }) {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
+          accessibilityLabel="Go back"
         >
-          <MaterialCommunityIcons
-            name="arrow-left"
-            size={22}
-            color={COLORS.textOnPrimary}
-          />
+          <ArrowLeft size={20} color={COLORS.textOnDark} />
         </TouchableOpacity>
         <MunicipalBranding variant="compact" subtitle="Zones & Wards" dark />
         <TouchableOpacity onPress={openAddModal} style={styles.addBtn}>
-          <MaterialCommunityIcons
-            name="plus"
-            size={18}
-            color={COLORS.primary}
-          />
-          <Text style={styles.addBtnText}>Add Zone</Text>
+          <Plus size={16} color={COLORS.deepForest} />
+          <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={zones}
-          keyExtractor={(item) => item.zoneId || item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => {
-            const isActive = item.isActive !== false;
-            return (
-              <AppCard style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <View style={styles.flex}>
-                    <Text style={styles.zoneTitle}>{item.zoneName}</Text>
-                    <Text
-                      style={[
-                        styles.statusText,
-                        { color: isActive ? COLORS.success : COLORS.error },
-                      ]}
-                    >
-                      {isActive ? 'Active' : 'Inactive'} •{' '}
-                      {(item.wards || []).length} Ward(s)
-                    </Text>
-                  </View>
-                  <Switch
-                    value={isActive}
-                    onValueChange={(val) => handleToggleActive(item, val)}
-                    trackColor={{
-                      false: COLORS.border,
-                      true: COLORS.secondary,
-                    }}
-                    thumbColor={COLORS.surface}
-                  />
-                </View>
-
-                <View style={styles.wardsWrap}>
-                  {(item.wards || []).map((w) => (
-                    <View key={w} style={styles.wardChip}>
-                      <Text style={styles.wardChipText}>{w}</Text>
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={3} />
+          </View>
+        ) : (
+          <FlatList
+            data={zones}
+            keyExtractor={(item) => item.zoneId || item.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const isActive = item.isActive !== false;
+              return (
+                <AppCard style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <View style={styles.flex}>
+                      <Text style={styles.zoneTitle}>{item.zoneName}</Text>
+                      <Text
+                        style={[
+                          styles.statusText,
+                          { color: isActive ? COLORS.secondary : COLORS.error },
+                        ]}
+                      >
+                        {isActive ? 'Active' : 'Inactive'} •{' '}
+                        {(item.wards || []).length} Ward(s)
+                      </Text>
                     </View>
-                  ))}
-                </View>
-
-                <View style={styles.cardFooter}>
-                  <TouchableOpacity
-                    onPress={() => openEditModal(item)}
-                    style={styles.editLink}
-                  >
-                    <MaterialCommunityIcons
-                      name="pencil-outline"
-                      size={16}
-                      color={COLORS.secondary}
+                    <Switch
+                      value={isActive}
+                      onValueChange={(val) => handleToggleActive(item, val)}
+                      trackColor={{
+                        false: COLORS.border,
+                        true: COLORS.secondary,
+                      }}
+                      thumbColor={COLORS.surface}
                     />
-                    <Text style={styles.editText}>Edit Zone & Wards</Text>
-                  </TouchableOpacity>
-                </View>
-              </AppCard>
-            );
-          }}
-          ListEmptyComponent={
-            <AppCard style={styles.emptyCard}>
-              <MaterialCommunityIcons
-                name="map-marker-plus-outline"
-                size={38}
-                color={COLORS.secondary}
+                  </View>
+
+                  <View style={styles.wardsWrap}>
+                    {(item.wards || []).map((w) => (
+                      <View key={w} style={styles.wardChip}>
+                        <Text style={styles.wardChipText}>{w}</Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  <View style={styles.cardFooter}>
+                    <TouchableOpacity
+                      onPress={() => openEditModal(item)}
+                      style={styles.editLink}
+                    >
+                      <Pencil size={14} color={COLORS.deepForest} />
+                      <Text style={styles.editText}>Edit Zone & Wards</Text>
+                    </TouchableOpacity>
+                  </View>
+                </AppCard>
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                type="no-complaints"
+                title="No Custom Zones Configured"
+                subtitle="Add a new municipal zone and wards, or import the default Zone A–D structure into Firestore."
+                action={
+                  <AppButton
+                    title="Import Default Zones (A–D)"
+                    onPress={handleSeedDefaults}
+                    loading={seeding}
+                    variant="outline"
+                    icon={Database}
+                  />
+                }
               />
-              <Text style={styles.emptyTitle}>No Custom Zones Configured</Text>
-              <Text style={styles.emptySubtitle}>
-                Add a new municipal zone and wards, or import the default Zone A–D structure into Firestore to customize it.
-              </Text>
-              <AppButton
-                title="Import Default Zones (A–D)"
-                onPress={handleSeedDefaults}
-                loading={seeding}
-                variant="outline"
-                icon="database-import-outline"
-                style={styles.seedBtn}
-              />
-            </AppCard>
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </View>
 
       <Modal
         visible={modalVisible}
@@ -261,11 +247,7 @@ export default function ZoneManagementScreen({ navigation }) {
                 {editingZone ? 'Edit Zone & Wards' : 'Create Zone & Wards'}
               </Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <MaterialCommunityIcons
-                  name="close"
-                  size={22}
-                  color={COLORS.textSecondary}
-                />
+                <X size={22} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -303,11 +285,7 @@ export default function ZoneManagementScreen({ navigation }) {
                   onPress={handleAddWard}
                   style={styles.addWardBtn}
                 >
-                  <MaterialCommunityIcons
-                    name="plus"
-                    size={20}
-                    color={COLORS.textOnPrimary}
-                  />
+                  <Plus size={18} color={COLORS.deepForest} />
                   <Text style={styles.addWardBtnText}>Add</Text>
                 </TouchableOpacity>
               </View>
@@ -320,11 +298,7 @@ export default function ZoneManagementScreen({ navigation }) {
                       onPress={() => handleRemoveWard(w)}
                       hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                     >
-                      <MaterialCommunityIcons
-                        name="close-circle"
-                        size={16}
-                        color={COLORS.secondary}
-                      />
+                      <X size={14} color={COLORS.deepForest} />
                     </TouchableOpacity>
                   </View>
                 ))}
@@ -334,7 +308,7 @@ export default function ZoneManagementScreen({ navigation }) {
                 title={editingZone ? 'Save Changes' : 'Create Zone'}
                 onPress={handleSaveZone}
                 loading={saving}
-                icon="check-circle-outline"
+                icon={CheckCircle2}
                 style={styles.saveBtn}
               />
             </ScrollView>
@@ -348,40 +322,47 @@ export default function ZoneManagementScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
   },
   backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: SPACING.md,
-    padding: 4,
   },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs + 2,
-    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.electricLime,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    gap: 4,
   },
   addBtnText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '700',
-    color: COLORS.primary,
-    marginLeft: 3,
+    fontFamily: FONTS.bodyBold,
+    color: COLORS.deepForest,
   },
-  centerBox: {
+  contentWrap: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  pad: {
+    padding: SPACING.lg,
   },
   listContent: {
     padding: SPACING.lg,
@@ -389,7 +370,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: SPACING.md,
-    padding: SPACING.md + 2,
+    padding: SPACING.lg,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -399,11 +380,11 @@ const styles = StyleSheet.create({
   },
   zoneTitle: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   statusText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontFamily: FONTS.bodySemiBold,
     marginTop: 2,
   },
   wardsWrap: {
@@ -413,17 +394,17 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   wardChip: {
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.background,
     borderRadius: RADIUS.pill,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs,
+    paddingHorizontal: SPACING.sm + 4,
+    paddingVertical: 5,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   wardChipText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.primary,
-    fontWeight: '500',
+    color: COLORS.deepForest,
+    fontFamily: FONTS.bodyMedium,
   },
   cardFooter: {
     borderTopWidth: 1,
@@ -434,41 +415,26 @@ const styles = StyleSheet.create({
   editLink: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.accentLight,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
   },
   editText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.secondary,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
-    marginTop: SPACING.sm,
-  },
-  emptySubtitle: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.lg,
-  },
-  seedBtn: {
-    width: '100%',
+    color: COLORS.deepForest,
+    fontFamily: FONTS.bodySemiBold,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'rgba(17, 27, 25, 0.55)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
     maxHeight: '85%',
   },
   modalHeader: {
@@ -481,7 +447,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     ...TYPOGRAPHY.h2,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   modalBody: {
     padding: SPACING.lg,
@@ -513,18 +479,18 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   addWardBtn: {
-    height: 48,
+    height: 50,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: COLORS.secondary,
+    backgroundColor: COLORS.electricLime,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
   },
   addWardBtnText: {
     ...TYPOGRAPHY.label,
-    color: COLORS.textOnPrimary,
-    marginLeft: 4,
+    color: COLORS.deepForest,
   },
   modalWardsWrap: {
     flexDirection: 'row',
@@ -536,17 +502,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.accentLight,
     borderRadius: RADIUS.pill,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
+    paddingVertical: 6,
     borderWidth: 1,
     borderColor: COLORS.secondary,
   },
   removableChipText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.primary,
-    fontWeight: '600',
+    color: COLORS.deepForest,
+    fontFamily: FONTS.bodySemiBold,
   },
   saveBtn: {
     marginTop: SPACING.xs,

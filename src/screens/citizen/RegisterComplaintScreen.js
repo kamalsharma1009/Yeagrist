@@ -13,7 +13,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  ArrowLeft,
+  Camera,
+  Image as ImageIcon,
+  Crosshair,
+  ExternalLink,
+  Trash2,
+  CheckCircle2,
+} from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import { complaintSchema } from '../../utils/validationSchemas';
@@ -36,7 +44,11 @@ import AppCard from '../../components/common/AppCard';
 import AppInput from '../../components/common/AppInput';
 import AppDropdown from '../../components/common/AppDropdown';
 import AppButton from '../../components/common/AppButton';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import {
+  StepProgressBar,
+  AnimatedProgressBar,
+} from '../../components/common/ProgressIndicators';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function RegisterComplaintScreen({ navigation }) {
   const { user, userProfile } = useAuth();
@@ -76,12 +88,21 @@ export default function RegisterComplaintScreen({ navigation }) {
     };
   }, []);
 
+  const poleId = watch('poleId');
   const selectedZone = watch('zone');
+  const selectedWard = watch('ward');
+  const issueType = watch('issueType');
+  const description = watch('description');
 
-  const zoneOptions = useMemo(
-    () => zones.map((z) => z.zoneName),
-    [zones]
-  );
+  const currentStep = useMemo(() => {
+    if (!poleId?.trim() || !selectedZone || !selectedWard) return 0;
+    if (!issueType || !description?.trim()) return 1;
+    if (!coords) return 2;
+    if (!photo) return 3;
+    return 4;
+  }, [poleId, selectedZone, selectedWard, issueType, description, coords, photo]);
+
+  const zoneOptions = useMemo(() => zones.map((z) => z.zoneName), [zones]);
 
   const wardOptions = useMemo(() => {
     const found = zones.find((z) => z.zoneName === selectedZone);
@@ -155,10 +176,10 @@ export default function RegisterComplaintScreen({ navigation }) {
 
       Alert.alert(
         'Complaint Registered',
-        `Your complaint ${complaintId} has been submitted successfully and is now Pending review.`,
+        `Your complaint ${complaintId} has been submitted and is now Pending review.`,
         [
           {
-            text: 'View My Complaints',
+            text: 'View Complaint',
             onPress: () => navigation.replace('ComplaintDetail', { complaintId }),
           },
         ]
@@ -181,16 +202,19 @@ export default function RegisterComplaintScreen({ navigation }) {
           style={styles.backBtn}
           accessibilityLabel="Go back"
         >
-          <MaterialCommunityIcons
-            name="arrow-left"
-            size={22}
-            color={COLORS.textOnPrimary}
-          />
+          <ArrowLeft size={20} color={COLORS.textOnDark} />
         </TouchableOpacity>
         <MunicipalBranding
           variant="compact"
-          subtitle="Register Street Light Complaint"
+          subtitle="Register Complaint"
           dark
+        />
+      </View>
+
+      <View style={styles.progressHeader}>
+        <StepProgressBar
+          steps={['Pole', 'Issue', 'Location', 'Photo', 'Review']}
+          currentStep={currentStep}
         />
       </View>
 
@@ -203,8 +227,13 @@ export default function RegisterComplaintScreen({ navigation }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Section 1: Pole Information */}
           <AppCard style={styles.card}>
-            <Text style={styles.sectionTitle}>Pole & Issue Details</Text>
+            <Text style={styles.stepTag}>STEP 1 OF 5</Text>
+            <Text style={styles.sectionTitle}>Pole Information</Text>
+            <Text style={styles.helperText}>
+              Identify the street light pole number and its municipal zone/ward.
+            </Text>
 
             <Controller
               control={control}
@@ -263,6 +292,15 @@ export default function RegisterComplaintScreen({ navigation }) {
                 />
               )}
             />
+          </AppCard>
+
+          {/* Section 2: Issue Details */}
+          <AppCard style={styles.card}>
+            <Text style={styles.stepTag}>STEP 2 OF 5</Text>
+            <Text style={styles.sectionTitle}>Issue Details</Text>
+            <Text style={styles.helperText}>
+              Select the fault category and describe the issue clearly.
+            </Text>
 
             <Controller
               control={control}
@@ -289,7 +327,7 @@ export default function RegisterComplaintScreen({ navigation }) {
               render={({ field: { onChange, onBlur, value } }) => (
                 <AppInput
                   label="Description"
-                  placeholder="Describe the street light problem and nearby landmark..."
+                  placeholder="Describe the street light fault and nearby landmark..."
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
@@ -303,18 +341,20 @@ export default function RegisterComplaintScreen({ navigation }) {
             />
           </AppCard>
 
+          {/* Section 3: Location */}
           <AppCard style={styles.card}>
-            <Text style={styles.sectionTitle}>GPS Location</Text>
+            <Text style={styles.stepTag}>STEP 3 OF 5</Text>
+            <Text style={styles.sectionTitle}>Location</Text>
             <Text style={styles.helperText}>
-              Capture your current coordinates so the wireman can locate the pole accurately.
+              Capture GPS coordinates so the assigned wireman can navigate directly to the pole.
             </Text>
 
             <AppButton
-              title={coords ? 'Update Current Location' : 'Get Current Location'}
+              title={coords ? 'Refresh GPS Location' : 'Capture Current Location'}
               onPress={handleGetLocation}
               loading={locating}
               variant="outline"
-              icon="crosshairs-gps"
+              icon={Crosshair}
             />
 
             {locationError ? (
@@ -333,21 +373,19 @@ export default function RegisterComplaintScreen({ navigation }) {
                   onPress={handleOpenMaps}
                   style={styles.mapLinkBtn}
                 >
-                  <MaterialCommunityIcons
-                    name="google-maps"
-                    size={18}
-                    color={COLORS.secondary}
-                  />
-                  <Text style={styles.mapLinkText}>Open Maps</Text>
+                  <Text style={styles.mapLinkText}>Maps</Text>
+                  <ExternalLink size={14} color={COLORS.deepForest} />
                 </TouchableOpacity>
               </View>
             ) : null}
           </AppCard>
 
+          {/* Section 4: Photograph */}
           <AppCard style={styles.card}>
-            <Text style={styles.sectionTitle}>Upload Photograph</Text>
+            <Text style={styles.stepTag}>STEP 4 OF 5</Text>
+            <Text style={styles.sectionTitle}>Photograph</Text>
             <Text style={styles.helperText}>
-              Images are automatically compressed before saving to Firestore.
+              Photos are automatically compressed for fast, reliable municipal upload.
             </Text>
 
             <View style={styles.photoActions}>
@@ -356,7 +394,7 @@ export default function RegisterComplaintScreen({ navigation }) {
                 onPress={() => handlePickImage('camera')}
                 loading={processingImage}
                 variant="outline"
-                icon="camera-outline"
+                icon={Camera}
                 style={styles.halfBtn}
               />
               <AppButton
@@ -364,10 +402,19 @@ export default function RegisterComplaintScreen({ navigation }) {
                 onPress={() => handlePickImage('gallery')}
                 loading={processingImage}
                 variant="outline"
-                icon="image-outline"
+                icon={ImageIcon}
                 style={styles.halfBtn}
               />
             </View>
+
+            {processingImage ? (
+              <View style={styles.uploadProgressWrap}>
+                <Text style={styles.uploadProgressText}>
+                  Compressing photograph...
+                </Text>
+                <AnimatedProgressBar progress={0.75} height={6} />
+              </View>
+            ) : null}
 
             {imageError ? (
               <Text style={styles.errorText}>{imageError}</Text>
@@ -382,17 +429,13 @@ export default function RegisterComplaintScreen({ navigation }) {
                 />
                 <View style={styles.previewFooter}>
                   <Text style={styles.sizeText}>
-                    Compressed size: {photo.sizeKB} KB
+                    Ready • Compressed to {photo.sizeKB} KB
                   </Text>
                   <TouchableOpacity
                     onPress={() => setPhoto(null)}
                     style={styles.removeBtn}
                   >
-                    <MaterialCommunityIcons
-                      name="delete-outline"
-                      size={16}
-                      color={COLORS.error}
-                    />
+                    <Trash2 size={15} color={COLORS.error} />
                     <Text style={styles.removeText}>Remove</Text>
                   </TouchableOpacity>
                 </View>
@@ -400,13 +443,46 @@ export default function RegisterComplaintScreen({ navigation }) {
             ) : null}
           </AppCard>
 
-          <AppButton
-            title="Submit Complaint"
-            onPress={handleSubmit(onSubmit)}
-            loading={submitting}
-            icon="check-circle-outline"
-            style={styles.submitBtn}
-          />
+          {/* Section 5: Review and Submit */}
+          <AppCard variant="dark" style={styles.reviewCard}>
+            <Text style={styles.reviewStepTag}>STEP 5 OF 5</Text>
+            <Text style={styles.reviewTitle}>Review & Submit</Text>
+            <View style={styles.reviewRow}>
+              <Text style={styles.reviewLbl}>Pole ID</Text>
+              <Text style={styles.reviewVal}>
+                {poleId?.trim() ? poleId.trim().toUpperCase() : '—'}
+              </Text>
+            </View>
+            <View style={styles.reviewRow}>
+              <Text style={styles.reviewLbl}>Zone / Ward</Text>
+              <Text style={styles.reviewVal}>
+                {selectedZone && selectedWard
+                  ? `${selectedZone} • ${selectedWard}`
+                  : '—'}
+              </Text>
+            </View>
+            <View style={styles.reviewRow}>
+              <Text style={styles.reviewLbl}>Issue</Text>
+              <Text style={styles.reviewVal}>{issueType || '—'}</Text>
+            </View>
+            <View style={styles.reviewRow}>
+              <Text style={styles.reviewLbl}>GPS & Photo</Text>
+              <Text style={styles.reviewVal}>
+                {coords ? 'GPS Attached' : 'No GPS'} •{' '}
+                {photo ? 'Photo Attached' : 'No Photo'}
+              </Text>
+            </View>
+
+            <AppButton
+              title="Submit Complaint"
+              onPress={handleSubmit(onSubmit)}
+              loading={submitting}
+              variant="lime"
+              size="lg"
+              icon={CheckCircle2}
+              style={styles.submitBtn}
+            />
+          </AppCard>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -416,21 +492,34 @@ export default function RegisterComplaintScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
   },
   backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: SPACING.md,
-    padding: 4,
+  },
+  progressHeader: {
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm + 2,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
   scrollContent: {
     padding: SPACING.lg,
@@ -439,15 +528,24 @@ const styles = StyleSheet.create({
   card: {
     marginBottom: SPACING.lg,
   },
+  stepTag: {
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodySemiBold,
+    fontSize: 10,
+    letterSpacing: 1,
+    color: COLORS.secondary,
+    marginBottom: 4,
+  },
   sectionTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
-    marginBottom: SPACING.xs,
+    ...TYPOGRAPHY.h2,
+    color: COLORS.deepForest,
+    marginBottom: 2,
   },
   helperText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
     marginBottom: SPACING.md,
+    lineHeight: 18,
   },
   errorText: {
     ...TYPOGRAPHY.caption,
@@ -458,8 +556,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.secondaryLight,
-    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.accentLight,
+    borderWidth: 1,
+    borderColor: 'rgba(53, 127, 91, 0.25)',
+    borderRadius: RADIUS.md,
     padding: SPACING.md,
     marginTop: SPACING.md,
   },
@@ -472,24 +572,24 @@ const styles = StyleSheet.create({
   },
   coordsValue: {
     ...TYPOGRAPHY.label,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
     marginTop: 2,
   },
   mapLinkBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs + 2,
-    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
     borderWidth: 1,
     borderColor: COLORS.border,
+    gap: 5,
   },
   mapLinkText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.secondary,
-    marginLeft: 4,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
   photoActions: {
     flexDirection: 'row',
@@ -497,6 +597,15 @@ const styles = StyleSheet.create({
   },
   halfBtn: {
     flex: 1,
+  },
+  uploadProgressWrap: {
+    marginTop: SPACING.md,
+    gap: 6,
+  },
+  uploadProgressText: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.secondary,
+    fontFamily: FONTS.bodyMedium,
   },
   previewBox: {
     marginTop: SPACING.md,
@@ -513,24 +622,60 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: SPACING.sm + 2,
+    padding: SPACING.md,
     backgroundColor: COLORS.surface,
   },
   sizeText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textSecondary,
+    fontFamily: FONTS.bodyMedium,
+    color: COLORS.secondary,
   },
   removeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
   },
   removeText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.error,
-    fontWeight: '600',
-    marginLeft: 4,
+    fontFamily: FONTS.bodySemiBold,
+  },
+  reviewCard: {
+    marginBottom: SPACING.md,
+  },
+  reviewStepTag: {
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodySemiBold,
+    fontSize: 10,
+    letterSpacing: 1,
+    color: COLORS.electricLime,
+    marginBottom: 4,
+  },
+  reviewTitle: {
+    ...TYPOGRAPHY.h2,
+    color: COLORS.textOnDark,
+    marginBottom: SPACING.md,
+  },
+  reviewRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  reviewLbl: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textOnDarkMuted,
+  },
+  reviewVal: {
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.textOnDark,
+    textAlign: 'right',
+    flex: 1,
+    marginLeft: SPACING.md,
   },
   submitBtn: {
-    marginTop: SPACING.xs,
+    marginTop: SPACING.lg,
   },
 });

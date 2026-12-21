@@ -1,9 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { MapPin, ExternalLink } from 'lucide-react-native';
 import { openCoordinatesInMaps } from '../../services/locationService';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+
+const HAS_MAPS_API_KEY = Boolean(
+  process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY &&
+    !process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY.includes('your_google_maps')
+);
 
 export default function ComplaintMapPreview({
   latitude,
@@ -26,11 +31,7 @@ export default function ComplaintMapPreview({
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.coordInfo}>
-          <MaterialCommunityIcons
-            name="map-marker-radius"
-            size={18}
-            color={COLORS.secondary}
-          />
+          <MapPin size={16} color={COLORS.secondary} />
           <Text style={styles.coordText}>
             GPS: {latitude}, {longitude}
           </Text>
@@ -45,31 +46,29 @@ export default function ComplaintMapPreview({
           }
           style={styles.openBtn}
         >
-          <Text style={styles.openText}>Open in Google Maps</Text>
-          <MaterialCommunityIcons
-            name="open-in-new"
-            size={15}
-            color={COLORS.secondary}
-          />
+          <Text style={styles.openText}>Open Maps</Text>
+          <ExternalLink size={14} color={COLORS.deepForest} />
         </TouchableOpacity>
       </View>
 
-      <MapView
-        provider={PROVIDER_GOOGLE}
-        style={styles.map}
-        initialRegion={region}
-        scrollEnabled={false}
-        zoomEnabled={false}
-      >
-        <Marker
-          coordinate={{
-            latitude: Number(latitude),
-            longitude: Number(longitude),
-          }}
-          title={poleId ? `Pole ${poleId}` : 'Street Light Pole'}
-          description={title || 'Complaint Location'}
-        />
-      </MapView>
+      {HAS_MAPS_API_KEY ? (
+        <MapView
+          provider={PROVIDER_GOOGLE}
+          style={styles.map}
+          initialRegion={region}
+          scrollEnabled={false}
+          zoomEnabled={false}
+        >
+          <Marker
+            coordinate={{
+              latitude: Number(latitude),
+              longitude: Number(longitude),
+            }}
+            title={poleId ? `Pole ${poleId}` : 'Street Light Pole'}
+            description={title || 'Complaint Location'}
+          />
+        </MapView>
+      ) : null}
     </View>
   );
 }
@@ -86,30 +85,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.background,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
+    paddingVertical: SPACING.sm + 4,
   },
   coordInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    gap: 6,
   },
   coordText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.primary,
-    fontWeight: '600',
-    marginLeft: 5,
+    fontFamily: FONTS.bodyMedium,
+    color: COLORS.deepForest,
   },
   openBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    backgroundColor: COLORS.accentLight,
+    paddingHorizontal: SPACING.sm + 4,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
   },
   openText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.secondary,
-    fontWeight: '700',
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
   map: {
     width: '100%',

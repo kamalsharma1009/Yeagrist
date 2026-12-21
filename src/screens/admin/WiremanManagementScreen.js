@@ -6,15 +6,14 @@ import {
   TouchableOpacity,
   Modal,
   ScrollView,
-  ActivityIndicator,
   Alert,
   Switch,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { UserPlus, X, Pencil } from 'lucide-react-native';
 
 import {
   createWiremanAccount,
@@ -35,7 +34,10 @@ import AppCard from '../../components/common/AppCard';
 import AppInput from '../../components/common/AppInput';
 import AppDropdown from '../../components/common/AppDropdown';
 import AppButton from '../../components/common/AppButton';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { AnimatedProgressBar } from '../../components/common/ProgressIndicators';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function WiremanManagementScreen() {
   const [wiremen, setWiremen] = useState([]);
@@ -190,112 +192,113 @@ export default function WiremanManagementScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <View style={styles.topBar}>
-        <MunicipalBranding
-          variant="compact"
-          subtitle="Wireman Management"
-          dark
-        />
+        <MunicipalBranding variant="compact" subtitle="Workforce" dark />
         <TouchableOpacity onPress={openAddModal} style={styles.addBtn}>
-          <MaterialCommunityIcons
-            name="account-plus-outline"
-            size={18}
-            color={COLORS.primary}
-          />
+          <UserPlus size={16} color={COLORS.deepForest} />
           <Text style={styles.addBtnText}>Add</Text>
         </TouchableOpacity>
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={wiremen}
-          keyExtractor={(item) => item.uid || item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => {
-            const uid = item.uid || item.id;
-            const stats = getWiremanStats(uid);
-            const isActive = item.isActive !== false;
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={3} />
+          </View>
+        ) : (
+          <FlatList
+            data={wiremen}
+            keyExtractor={(item) => item.uid || item.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const uid = item.uid || item.id;
+              const stats = getWiremanStats(uid);
+              const isActive = item.isActive !== false;
+              const initials = (item.name || 'W')
+                .split(' ')
+                .map((p) => p[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase();
 
-            return (
-              <AppCard style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <View style={styles.flex}>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.meta}>
-                      {item.employeeId || 'No ID'} • {item.zone} • {item.ward}
-                    </Text>
-                    <Text style={styles.contact}>
-                      {item.phone} • {item.email}
-                    </Text>
-                  </View>
-                  <Switch
-                    value={isActive}
-                    onValueChange={(val) => handleToggleActive(item, val)}
-                    trackColor={{
-                      false: COLORS.border,
-                      true: COLORS.secondary,
-                    }}
-                    thumbColor={COLORS.surface}
-                  />
-                </View>
-
-                <View style={styles.statsRow}>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statVal}>{stats.activeWorkload}</Text>
-                    <Text style={styles.statLbl}>Workload</Text>
-                  </View>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statVal}>{stats.completed}</Text>
-                    <Text style={styles.statLbl}>Completed</Text>
-                  </View>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statVal}>{stats.rate}%</Text>
-                    <Text style={styles.statLbl}>Completion</Text>
-                  </View>
-                </View>
-
-                <View style={styles.cardFooter}>
-                  <Text
-                    style={[
-                      styles.statusLabel,
-                      { color: isActive ? COLORS.success : COLORS.error },
-                    ]}
-                  >
-                    {isActive ? 'Active' : 'Inactive'}
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => openEditModal(item)}
-                    style={styles.editLink}
-                  >
-                    <MaterialCommunityIcons
-                      name="pencil-outline"
-                      size={16}
-                      color={COLORS.secondary}
+              return (
+                <AppCard style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <View style={styles.avatar}>
+                      <Text style={styles.avatarText}>{initials}</Text>
+                    </View>
+                    <View style={styles.flex}>
+                      <Text style={styles.name}>{item.name}</Text>
+                      <Text style={styles.meta}>
+                        {item.employeeId || 'No ID'} • {item.zone} • {item.ward}
+                      </Text>
+                      <Text style={styles.contact}>
+                        {item.phone} • {item.email}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={isActive}
+                      onValueChange={(val) => handleToggleActive(item, val)}
+                      trackColor={{
+                        false: COLORS.border,
+                        true: COLORS.secondary,
+                      }}
+                      thumbColor={COLORS.surface}
                     />
-                    <Text style={styles.editText}>Edit Details</Text>
-                  </TouchableOpacity>
-                </View>
-              </AppCard>
-            );
-          }}
-          ListEmptyComponent={
-            <AppCard style={styles.emptyCard}>
-              <MaterialCommunityIcons
-                name="account-hard-hat-outline"
-                size={36}
-                color={COLORS.textSecondary}
+                  </View>
+
+                  <View style={styles.statsRow}>
+                    <View style={styles.statBox}>
+                      <Text style={styles.statVal}>{stats.activeWorkload}</Text>
+                      <Text style={styles.statLbl}>Workload</Text>
+                    </View>
+                    <View style={styles.statBox}>
+                      <Text style={styles.statVal}>{stats.completed}</Text>
+                      <Text style={styles.statLbl}>Completed</Text>
+                    </View>
+                    <View style={styles.statBox}>
+                      <Text style={styles.statVal}>{stats.rate}%</Text>
+                      <Text style={styles.statLbl}>Rate</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.workloadBarWrap}>
+                    <AnimatedProgressBar
+                      progress={Math.min(1, stats.rate / 100)}
+                      color={COLORS.secondary}
+                      height={6}
+                    />
+                  </View>
+
+                  <View style={styles.cardFooter}>
+                    <Text
+                      style={[
+                        styles.statusLabel,
+                        { color: isActive ? COLORS.secondary : COLORS.error },
+                      ]}
+                    >
+                      {isActive ? 'Available / Active' : 'Deactivated'}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => openEditModal(item)}
+                      style={styles.editLink}
+                    >
+                      <Pencil size={14} color={COLORS.deepForest} />
+                      <Text style={styles.editText}>Edit</Text>
+                    </TouchableOpacity>
+                  </View>
+                </AppCard>
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                type="no-tasks"
+                title="No Wiremen Registered"
+                subtitle="Tap Add to provision a municipal wireman account."
               />
-              <Text style={styles.emptyTitle}>No Wiremen Registered</Text>
-              <Text style={styles.emptySubtitle}>
-                Tap "Add" to provision a municipal wireman account.
-              </Text>
-            </AppCard>
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </View>
 
       <Modal
         visible={modalVisible}
@@ -310,11 +313,7 @@ export default function WiremanManagementScreen() {
                 {editingWireman ? 'Edit Wireman' : 'Add New Wireman'}
               </Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <MaterialCommunityIcons
-                  name="close"
-                  size={22}
-                  color={COLORS.textSecondary}
-                />
+                <X size={22} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
 
@@ -455,13 +454,13 @@ export default function WiremanManagementScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
@@ -471,21 +470,23 @@ const styles = StyleSheet.create({
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.accent,
+    backgroundColor: COLORS.electricLime,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
-    borderRadius: RADIUS.sm,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    gap: 5,
   },
   addBtnText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '700',
-    color: COLORS.primary,
-    marginLeft: 4,
+    fontFamily: FONTS.bodyBold,
+    color: COLORS.deepForest,
   },
-  centerBox: {
+  contentWrap: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  pad: {
+    padding: SPACING.lg,
   },
   listContent: {
     padding: SPACING.lg,
@@ -493,21 +494,34 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: SPACING.md,
-    padding: SPACING.md + 2,
+    padding: SPACING.lg,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.deepForest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontFamily: FONTS.headingBold,
+    fontSize: 15,
+    color: COLORS.electricLime,
   },
   name: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   meta: {
     ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodyMedium,
     color: COLORS.secondary,
-    fontWeight: '600',
     marginTop: 2,
   },
   contact: {
@@ -518,8 +532,8 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     backgroundColor: COLORS.background,
-    borderRadius: RADIUS.sm,
-    padding: SPACING.sm + 2,
+    borderRadius: RADIUS.md,
+    padding: SPACING.sm + 4,
     marginTop: SPACING.md,
   },
   statBox: {
@@ -528,59 +542,52 @@ const styles = StyleSheet.create({
   },
   statVal: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    fontFamily: FONTS.headingBold,
+    color: COLORS.deepForest,
   },
   statLbl: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
   },
+  workloadBarWrap: {
+    marginTop: SPACING.sm,
+  },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: SPACING.sm + 2,
+    marginTop: SPACING.md,
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
     borderTopColor: COLORS.surfaceAlt,
   },
   statusLabel: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '700',
+    fontFamily: FONTS.bodySemiBold,
   },
   editLink: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.accentLight,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
   },
   editText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.secondary,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
-    marginTop: SPACING.sm,
-  },
-  emptySubtitle: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.xs,
-    textAlign: 'center',
+    color: COLORS.deepForest,
+    fontFamily: FONTS.bodySemiBold,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'rgba(17, 27, 25, 0.55)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: RADIUS.lg,
-    borderTopRightRadius: RADIUS.lg,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
     maxHeight: '90%',
   },
   modalHeader: {
@@ -593,7 +600,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     ...TYPOGRAPHY.h2,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   modalBody: {
     padding: SPACING.lg,

@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Eye, EyeOff } from 'lucide-react-native';
+import AppIcon from './AppIcon';
 import { COLORS, TYPOGRAPHY, RADIUS, SPACING } from '../../theme';
 
 export default function AppInput({
@@ -24,15 +25,24 @@ export default function AppInput({
   numberOfLines = 1,
   editable = true,
   required = false,
+  dark = false,
   style,
 }) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(secureTextEntry);
 
+  const iconColor = focused
+    ? dark
+      ? COLORS.electricLime
+      : COLORS.deepForest
+    : dark
+    ? COLORS.textOnDarkMuted
+    : COLORS.textSecondary;
+
   return (
     <View style={[styles.wrapper, style]}>
       {label ? (
-        <Text style={styles.label}>
+        <Text style={[styles.label, dark && styles.labelDark]}>
           {label}
           {required ? <Text style={styles.required}> *</Text> : null}
         </Text>
@@ -41,17 +51,18 @@ export default function AppInput({
       <View
         style={[
           styles.inputContainer,
-          focused && styles.inputFocused,
+          dark && styles.inputContainerDark,
+          focused && (dark ? styles.inputFocusedDark : styles.inputFocused),
           error && styles.inputError,
           !editable && styles.inputDisabled,
           multiline && styles.multilineContainer,
         ]}
       >
         {leftIcon ? (
-          <MaterialCommunityIcons
-            name={leftIcon}
-            size={20}
-            color={focused ? COLORS.secondary : COLORS.textSecondary}
+          <AppIcon
+            icon={leftIcon}
+            size={19}
+            color={iconColor}
             style={[styles.leftIcon, multiline && styles.multilineIcon]}
           />
         ) : null}
@@ -65,7 +76,9 @@ export default function AppInput({
           }}
           onFocus={() => setFocused(true)}
           placeholder={placeholder}
-          placeholderTextColor={COLORS.textMuted}
+          placeholderTextColor={
+            dark ? COLORS.textOnDarkMuted : COLORS.textMuted
+          }
           secureTextEntry={secureTextEntry ? hidden : false}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
@@ -74,6 +87,7 @@ export default function AppInput({
           editable={editable}
           style={[
             styles.input,
+            dark && styles.inputDark,
             multiline && styles.multilineInput,
           ]}
         />
@@ -85,11 +99,17 @@ export default function AppInput({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
           >
-            <MaterialCommunityIcons
-              name={hidden ? 'eye-outline' : 'eye-off-outline'}
-              size={20}
-              color={COLORS.textSecondary}
-            />
+            {hidden ? (
+              <Eye
+                size={19}
+                color={dark ? COLORS.textOnDarkMuted : COLORS.textSecondary}
+              />
+            ) : (
+              <EyeOff
+                size={19}
+                color={dark ? COLORS.textOnDarkMuted : COLORS.textSecondary}
+              />
+            )}
           </TouchableOpacity>
         ) : null}
       </View>
@@ -106,7 +126,10 @@ const styles = StyleSheet.create({
   label: {
     ...TYPOGRAPHY.label,
     color: COLORS.textPrimary,
-    marginBottom: SPACING.xs + 2,
+    marginBottom: 6,
+  },
+  labelDark: {
+    color: COLORS.textOnDark,
   },
   required: {
     color: COLORS.error,
@@ -119,14 +142,22 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
-    minHeight: 48,
+    minHeight: 50,
+  },
+  inputContainerDark: {
+    backgroundColor: COLORS.darkSurface,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   multilineContainer: {
     alignItems: 'flex-start',
     paddingVertical: SPACING.sm,
   },
   inputFocused: {
-    borderColor: COLORS.secondary,
+    borderColor: COLORS.deepForest,
+    borderWidth: 1.5,
+  },
+  inputFocusedDark: {
+    borderColor: COLORS.electricLime,
     borderWidth: 1.5,
   },
   inputError: {
@@ -134,12 +165,13 @@ const styles = StyleSheet.create({
   },
   inputDisabled: {
     backgroundColor: COLORS.surfaceAlt,
+    opacity: 0.75,
   },
   leftIcon: {
-    marginRight: SPACING.sm,
+    marginRight: SPACING.sm + 2,
   },
   multilineIcon: {
-    marginTop: 4,
+    marginTop: 5,
   },
   input: {
     flex: 1,
@@ -147,8 +179,11 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     paddingVertical: SPACING.sm,
   },
+  inputDark: {
+    color: COLORS.textOnDark,
+  },
   multilineInput: {
-    minHeight: 84,
+    minHeight: 88,
     textAlignVertical: 'top',
   },
   eyeButton: {

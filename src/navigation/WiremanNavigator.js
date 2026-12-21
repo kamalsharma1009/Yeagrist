@@ -1,55 +1,61 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Home, Wrench, Bell, User } from 'lucide-react-native';
 
 import WiremanDashboardScreen from '../screens/wireman/WiremanDashboardScreen';
 import WiremanTasksScreen from '../screens/wireman/WiremanTasksScreen';
 import WiremanTaskDetailScreen from '../screens/wireman/WiremanTaskDetailScreen';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
-import { COLORS, TYPOGRAPHY } from '../theme';
+import { COLORS, FONTS, TYPOGRAPHY } from '../theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
 function WiremanTabs() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
+        tabBarActiveTintColor: COLORS.deepForest,
         tabBarInactiveTintColor: COLORS.textSecondary,
         tabBarLabelStyle: {
           ...TYPOGRAPHY.caption,
-          fontWeight: '600',
+          fontFamily: FONTS.bodySemiBold,
+          fontSize: 11,
         },
         tabBarStyle: {
           backgroundColor: COLORS.surface,
           borderTopColor: COLORS.border,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
+          borderTopWidth: 1,
+          height: 60 + Math.max(insets.bottom, 6),
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingTop: 8,
         },
-        tabBarIcon: ({ color, size }) => {
+        tabBarIcon: ({ color, focused }) => {
           const icons = {
-            Dashboard: 'view-dashboard-outline',
-            'My Tasks': 'wrench-outline',
-            Notifications: 'bell-outline',
-            Profile: 'account-circle-outline',
+            Home,
+            Tasks: Wrench,
+            Notifications: Bell,
+            Profile: User,
           };
+          const IconComponent = icons[route.name] || Home;
           return (
-            <MaterialCommunityIcons
-              name={icons[route.name] || 'circle-outline'}
-              size={size}
+            <IconComponent
+              size={21}
               color={color}
+              strokeWidth={focused ? 2.4 : 1.9}
             />
           );
         },
       })}
     >
-      <Tab.Screen name="Dashboard" component={WiremanDashboardScreen} />
-      <Tab.Screen name="My Tasks" component={WiremanTasksScreen} />
+      <Tab.Screen name="Home" component={WiremanDashboardScreen} />
+      <Tab.Screen name="Tasks" component={WiremanTasksScreen} />
       <Tab.Screen name="Notifications" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

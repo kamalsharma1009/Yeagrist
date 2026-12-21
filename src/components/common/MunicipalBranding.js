@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, TYPOGRAPHY, SPACING } from '../../theme';
+import UrbanFlowLogo from './UrbanFlowLogo';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING } from '../../theme';
 
 /**
- * Reusable municipal branding header component for Ichalkaranji Municipal Corporation.
- * Supports "full" (auth screens) and "compact" (dashboard app bar) variants.
+ * Reusable URBANFLOW + Ichalkaranji Mahanagarpalika branding component.
+ * Supports "full" (auth/hero) and "compact" (header bar) variants.
  */
 export default function MunicipalBranding({
   variant = 'full',
@@ -15,22 +15,25 @@ export default function MunicipalBranding({
   if (variant === 'compact') {
     return (
       <View style={styles.compactContainer}>
-        <View style={[styles.compactCrest, dark && styles.crestOnDark]}>
-          <MaterialCommunityIcons
-            name="lightbulb-on-outline"
-            size={20}
-            color={COLORS.accent}
-          />
-        </View>
+        <UrbanFlowLogo size={38} variant={dark ? 'dark' : 'light'} />
         <View style={styles.compactTextGroup}>
+          <View style={styles.brandRow}>
+            <Text
+              style={[styles.brandMark, dark && styles.brandMarkOnDark]}
+              numberOfLines={1}
+            >
+              URBANFLOW
+            </Text>
+            <View style={styles.dotSeparator} />
+            <Text
+              style={[styles.compactOrg, dark && styles.subtextOnDark]}
+              numberOfLines={1}
+            >
+              Ichalkaranji
+            </Text>
+          </View>
           <Text
-            style={[styles.compactTitle, dark && styles.textOnDark]}
-            numberOfLines={1}
-          >
-            Ichalkaranji Municipal Corp.
-          </Text>
-          <Text
-            style={[styles.compactSubtitle, dark && styles.subtextOnDark]}
+            style={[styles.compactSubtitle, dark && styles.titleOnDark]}
             numberOfLines={1}
           >
             {subtitle}
@@ -42,30 +45,21 @@ export default function MunicipalBranding({
 
   return (
     <View style={styles.fullContainer}>
-      <View style={styles.crestOuter}>
-        <View style={styles.crestInner}>
-          <MaterialCommunityIcons
-            name="city-variant-outline"
-            size={26}
-            color={COLORS.accent}
-          />
-          <View style={styles.lampBadge}>
-            <MaterialCommunityIcons
-              name="lightbulb-on"
-              size={14}
-              color={COLORS.primary}
-            />
-          </View>
-        </View>
+      <UrbanFlowLogo size={74} variant={dark ? 'dark' : 'light'} />
+      <View style={styles.wordmarkRow}>
+        <Text style={[styles.wordmark, dark && styles.textOnDark]}>
+          URBAN
+        </Text>
+        <Text style={styles.wordmarkAccent}>FLOW</Text>
       </View>
-      <Text style={styles.authorityName}>Ichalkaranji Municipal Corporation</Text>
-      <Text style={styles.marathiSubtitle}>इचलकरंजी महानगरपालिका</Text>
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <View style={styles.dividerDot} />
-        <View style={styles.dividerLine} />
+      <Text style={[styles.appName, dark && styles.textOnDark]}>
+        {subtitle}
+      </Text>
+      <View style={styles.orgPill}>
+        <Text style={[styles.orgText, dark && styles.orgTextOnDark]}>
+          Ichalkaranji Mahanagarpalika
+        </Text>
       </View>
-      <Text style={styles.appName}>{subtitle}</Text>
     </View>
   );
 }
@@ -73,111 +67,94 @@ export default function MunicipalBranding({
 const styles = StyleSheet.create({
   fullContainer: {
     alignItems: 'center',
-    paddingVertical: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
-  crestOuter: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: COLORS.primary,
-    borderWidth: 2,
-    borderColor: COLORS.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.md,
-  },
-  crestInner: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 1,
-    borderColor: 'rgba(197, 161, 91, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lampBadge: {
-    position: 'absolute',
-    bottom: -4,
-    right: -4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: COLORS.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: COLORS.surface,
-  },
-  authorityName: {
-    ...TYPOGRAPHY.h2,
-    color: COLORS.primary,
-    textAlign: 'center',
-  },
-  marathiSubtitle: {
-    ...TYPOGRAPHY.caption,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    letterSpacing: 0.4,
-  },
-  dividerRow: {
+  wordmarkRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 140,
-    marginVertical: SPACING.sm,
+    marginTop: SPACING.md,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: COLORS.accent,
-    opacity: 0.6,
+  wordmark: {
+    fontFamily: FONTS.headingExtraBold,
+    fontSize: 26,
+    letterSpacing: 1.8,
+    color: COLORS.deepForest,
   },
-  dividerDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.accent,
-    marginHorizontal: SPACING.sm,
+  wordmarkAccent: {
+    fontFamily: FONTS.headingExtraBold,
+    fontSize: 26,
+    letterSpacing: 1.8,
+    color: COLORS.electricLime,
   },
   appName: {
     ...TYPOGRAPHY.subtitle,
-    color: COLORS.secondary,
-    fontWeight: '600',
+    color: COLORS.textPrimary,
+    marginTop: 4,
     textAlign: 'center',
+  },
+  orgPill: {
+    marginTop: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(200, 243, 106, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(200, 243, 106, 0.35)',
+  },
+  orgText: {
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
+  },
+  orgTextOnDark: {
+    color: COLORS.electricLime,
+  },
+  textOnDark: {
+    color: COLORS.textOnDark,
   },
   compactContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-  },
-  compactCrest: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
-    borderWidth: 1.5,
-    borderColor: COLORS.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.sm,
-  },
-  crestOnDark: {
-    backgroundColor: COLORS.primaryLight,
+    flexShrink: 1,
   },
   compactTextGroup: {
     flex: 1,
+    marginLeft: SPACING.sm + 2,
   },
-  compactTitle: {
-    ...TYPOGRAPHY.label,
-    color: COLORS.primary,
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  compactSubtitle: {
+  brandMark: {
+    fontFamily: FONTS.headingExtraBold,
+    fontSize: 11,
+    letterSpacing: 1.1,
+    color: COLORS.deepForest,
+  },
+  brandMarkOnDark: {
+    color: COLORS.electricLime,
+  },
+  dotSeparator: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COLORS.textSecondary,
+    marginHorizontal: 6,
+  },
+  compactOrg: {
     ...TYPOGRAPHY.caption,
+    fontSize: 11,
     color: COLORS.textSecondary,
   },
-  textOnDark: {
-    color: COLORS.textOnPrimary,
+  compactSubtitle: {
+    ...TYPOGRAPHY.h3,
+    fontSize: 15,
+    color: COLORS.deepForest,
+  },
+  titleOnDark: {
+    color: COLORS.textOnDark,
   },
   subtextOnDark: {
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: COLORS.textOnDarkMuted,
   },
 });

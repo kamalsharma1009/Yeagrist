@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { UserCheck } from 'lucide-react-native';
 import { COMPLAINT_STATUS } from '../../constants/complaintStatus';
 import { ROLE_LABELS } from '../../constants/roles';
 import { formatDateTime } from '../../utils/dateUtils';
 import { formatBase64DataUri } from '../../services/imageService';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function ComplaintTimeline({
   history = [],
@@ -22,12 +22,14 @@ export default function ComplaintTimeline({
       {history.map((entry, index) => {
         const isLast = index === history.length - 1;
         const palette = COLORS.status[entry.status] || {
-          text: COLORS.primary,
-          bg: COLORS.secondaryLight,
-          border: COLORS.secondary,
+          text: COLORS.deepForest,
+          bg: COLORS.surfaceAlt,
+          border: COLORS.border,
+          solid: COLORS.deepForest,
         };
         const showRepairPhoto =
-          entry.status === COMPLAINT_STATUS.COMPLETED && Boolean(repairPhotoBase64);
+          entry.status === COMPLAINT_STATUS.COMPLETED &&
+          Boolean(repairPhotoBase64);
 
         return (
           <View key={entry.id || entry.historyId || index} style={styles.row}>
@@ -38,7 +40,9 @@ export default function ComplaintTimeline({
                   { backgroundColor: palette.bg, borderColor: palette.border },
                 ]}
               >
-                <View style={[styles.nodeDot, { backgroundColor: palette.text }]} />
+                <View
+                  style={[styles.nodeDot, { backgroundColor: palette.solid }]}
+                />
               </View>
               {!isLast ? <View style={styles.line} /> : null}
             </View>
@@ -57,11 +61,7 @@ export default function ComplaintTimeline({
 
               {entry.updatedByName || entry.updatedByRole ? (
                 <View style={styles.actorRow}>
-                  <MaterialCommunityIcons
-                    name="account-check-outline"
-                    size={13}
-                    color={COLORS.textSecondary}
-                  />
+                  <UserCheck size={13} color={COLORS.textSecondary} />
                   <Text style={styles.actorText}>
                     {entry.updatedByName || 'System'}
                     {entry.updatedByRole
@@ -73,7 +73,9 @@ export default function ComplaintTimeline({
 
               {showRepairPhoto ? (
                 <View style={styles.photoBox}>
-                  <Text style={styles.photoCaption}>Repair Completion Photo</Text>
+                  <Text style={styles.photoCaption}>
+                    Repair Completion Photograph
+                  </Text>
                   <Image
                     source={{ uri: formatBase64DataUri(repairPhotoBase64) }}
                     style={styles.repairImage}
@@ -105,13 +107,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   node: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
+    marginTop: 1,
   },
   nodeDot: {
     width: 8,
@@ -126,7 +128,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingLeft: SPACING.sm,
+    paddingLeft: SPACING.sm + 2,
   },
   contentSpacing: {
     paddingBottom: SPACING.lg,
@@ -140,6 +142,7 @@ const styles = StyleSheet.create({
   },
   stageStatus: {
     ...TYPOGRAPHY.label,
+    fontFamily: FONTS.headingBold,
     fontSize: 14,
   },
   timestamp: {
@@ -154,16 +157,16 @@ const styles = StyleSheet.create({
   actorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
+    marginTop: 5,
+    gap: 5,
   },
   actorText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    marginLeft: 4,
   },
   photoBox: {
-    marginTop: SPACING.sm,
-    borderRadius: RADIUS.sm,
+    marginTop: SPACING.sm + 2,
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -171,13 +174,13 @@ const styles = StyleSheet.create({
   },
   photoCaption: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.primary,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 6,
   },
   repairImage: {
     width: '100%',
-    height: 160,
+    height: 168,
   },
 });

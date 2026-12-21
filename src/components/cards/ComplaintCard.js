@@ -1,10 +1,16 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import {
+  Lightbulb,
+  MapPin,
+  HardHat,
+  User,
+  ChevronRight,
+} from 'lucide-react-native';
 import AppCard from '../common/AppCard';
 import StatusBadge from '../common/StatusBadge';
 import { formatTimestamp } from '../../utils/dateUtils';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function ComplaintCard({
   complaint,
@@ -13,7 +19,12 @@ export default function ComplaintCard({
   showCitizen = false,
 }) {
   return (
-    <TouchableOpacity activeOpacity={0.85} onPress={onPress}>
+    <TouchableOpacity
+      activeOpacity={0.86}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Complaint ${complaint.complaintId}, ${complaint.issueType}`}
+    >
       <AppCard style={styles.card}>
         <View style={styles.topRow}>
           <View style={styles.idBlock}>
@@ -27,21 +38,13 @@ export default function ComplaintCard({
 
         <Text style={styles.issueType}>{complaint.issueType}</Text>
 
-        <View style={styles.metaGrid}>
-          <View style={styles.metaItem}>
-            <MaterialCommunityIcons
-              name="lightbulb-outline"
-              size={15}
-              color={COLORS.secondary}
-            />
-            <Text style={styles.metaText}>Pole: {complaint.poleId}</Text>
+        <View style={styles.metaRow}>
+          <View style={styles.metaPill}>
+            <Lightbulb size={13} color={COLORS.secondary} />
+            <Text style={styles.metaText}>{complaint.poleId}</Text>
           </View>
-          <View style={styles.metaItem}>
-            <MaterialCommunityIcons
-              name="map-marker-outline"
-              size={15}
-              color={COLORS.secondary}
-            />
+          <View style={styles.metaPill}>
+            <MapPin size={13} color={COLORS.secondary} />
             <Text style={styles.metaText}>
               {complaint.zone} • {complaint.ward}
             </Text>
@@ -49,29 +52,17 @@ export default function ComplaintCard({
         </View>
 
         {showCitizen && complaint.citizenName ? (
-          <View style={styles.wiremanRow}>
-            <MaterialCommunityIcons
-              name="account-outline"
-              size={15}
-              color={COLORS.textSecondary}
-            />
-            <Text style={styles.wiremanText}>
-              Citizen: {complaint.citizenName}
-            </Text>
+          <View style={styles.citizenRow}>
+            <User size={14} color={COLORS.textSecondary} />
+            <Text style={styles.citizenText}>{complaint.citizenName}</Text>
           </View>
         ) : null}
 
         <View style={styles.footerRow}>
           <View style={styles.wiremanRow}>
-            <MaterialCommunityIcons
-              name="account-hard-hat-outline"
-              size={15}
-              color={COLORS.textSecondary}
-            />
+            <HardHat size={14} color={COLORS.textSecondary} />
             <Text style={styles.wiremanText} numberOfLines={1}>
-              {complaint.assignedWiremanName
-                ? `Wireman: ${complaint.assignedWiremanName}`
-                : 'Wireman: Pending assignment'}
+              {complaint.assignedWiremanName || 'Awaiting wireman assignment'}
             </Text>
           </View>
 
@@ -81,12 +72,8 @@ export default function ComplaintCard({
               style={styles.historyBtn}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Text style={styles.historyBtnText}>View History</Text>
-              <MaterialCommunityIcons
-                name="chevron-right"
-                size={16}
-                color={COLORS.secondary}
-              />
+              <Text style={styles.historyBtnText}>History</Text>
+              <ChevronRight size={15} color={COLORS.deepForest} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -98,13 +85,13 @@ export default function ComplaintCard({
 const styles = StyleSheet.create({
   card: {
     marginBottom: SPACING.md,
-    padding: SPACING.md + 2,
+    padding: SPACING.lg,
   },
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.xs + 2,
+    marginBottom: SPACING.sm,
   },
   idBlock: {
     flex: 1,
@@ -112,34 +99,51 @@ const styles = StyleSheet.create({
   },
   complaintId: {
     ...TYPOGRAPHY.label,
-    color: COLORS.primary,
-    fontSize: 14,
+    fontFamily: FONTS.headingBold,
+    color: COLORS.deepForest,
+    fontSize: 13,
   },
   dateText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
   },
   issueType: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
     marginBottom: SPACING.sm,
   },
-  metaGrid: {
+  metaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: SPACING.md,
+    gap: SPACING.sm,
     marginBottom: SPACING.sm,
   },
-  metaItem: {
+  metaPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACING.sm + 2,
+    paddingVertical: 4,
+    gap: 5,
   },
   metaText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textPrimary,
-    fontWeight: '500',
-    marginLeft: 4,
+    fontFamily: FONTS.bodyMedium,
+    color: COLORS.deepForest,
+  },
+  citizenRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: SPACING.xs,
+  },
+  citizenText: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textSecondary,
   },
   footerRow: {
     flexDirection: 'row',
@@ -147,7 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderTopWidth: 1,
     borderTopColor: COLORS.surfaceAlt,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.sm + 2,
     marginTop: SPACING.xs,
   },
   wiremanRow: {
@@ -155,24 +159,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     marginRight: SPACING.sm,
+    gap: 6,
   },
   wiremanText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    marginLeft: 5,
     flex: 1,
   },
   historyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.accentLight,
+    borderWidth: 1,
+    borderColor: 'rgba(53, 127, 91, 0.25)',
     paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs + 1,
-    borderRadius: RADIUS.sm,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    gap: 2,
   },
   historyBtnText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.secondary,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
 });

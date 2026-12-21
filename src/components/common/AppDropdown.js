@@ -6,10 +6,11 @@ import {
   Modal,
   FlatList,
   StyleSheet,
-  SafeAreaView,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, TYPOGRAPHY, RADIUS, SPACING } from '../../theme';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronDown, X, Check } from 'lucide-react-native';
+import AppIcon from './AppIcon';
+import { COLORS, FONTS, TYPOGRAPHY, RADIUS, SPACING } from '../../theme';
 
 export default function AppDropdown({
   label,
@@ -21,49 +22,53 @@ export default function AppDropdown({
   required = false,
   disabled = false,
   leftIcon,
+  dark = false,
 }) {
   const [visible, setVisible] = useState(false);
 
   return (
     <View style={styles.wrapper}>
       {label ? (
-        <Text style={styles.label}>
+        <Text style={[styles.label, dark && styles.labelDark]}>
           {label}
           {required ? <Text style={styles.required}> *</Text> : null}
         </Text>
       ) : null}
 
       <TouchableOpacity
-        activeOpacity={0.75}
+        activeOpacity={0.8}
         disabled={disabled}
         onPress={() => setVisible(true)}
         style={[
           styles.selector,
+          dark && styles.selectorDark,
           error && styles.selectorError,
           disabled && styles.selectorDisabled,
         ]}
+        accessibilityRole="button"
+        accessibilityLabel={`${label || 'Dropdown'}: ${value || placeholder}`}
       >
         {leftIcon ? (
-          <MaterialCommunityIcons
-            name={leftIcon}
-            size={20}
-            color={COLORS.textSecondary}
+          <AppIcon
+            icon={leftIcon}
+            size={19}
+            color={dark ? COLORS.textOnDarkMuted : COLORS.textSecondary}
             style={styles.leftIcon}
           />
         ) : null}
         <Text
           style={[
             styles.valueText,
-            !value && styles.placeholderText,
+            dark && styles.valueTextDark,
+            !value && (dark ? styles.placeholderDark : styles.placeholderText),
           ]}
           numberOfLines={1}
         >
           {value || placeholder}
         </Text>
-        <MaterialCommunityIcons
-          name="chevron-down"
-          size={20}
-          color={COLORS.textSecondary}
+        <ChevronDown
+          size={19}
+          color={dark ? COLORS.textOnDarkMuted : COLORS.textSecondary}
         />
       </TouchableOpacity>
 
@@ -72,7 +77,7 @@ export default function AppDropdown({
       <Modal
         visible={visible}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setVisible(false)}
       >
         <TouchableOpacity
@@ -83,13 +88,12 @@ export default function AppDropdown({
           <SafeAreaView style={styles.modalContainer}>
             <View style={styles.modalSheet}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>{label || 'Select'}</Text>
-                <TouchableOpacity onPress={() => setVisible(false)}>
-                  <MaterialCommunityIcons
-                    name="close"
-                    size={22}
-                    color={COLORS.textSecondary}
-                  />
+                <Text style={styles.modalTitle}>{label || 'Select Option'}</Text>
+                <TouchableOpacity
+                  onPress={() => setVisible(false)}
+                  accessibilityLabel="Close selector"
+                >
+                  <X size={20} color={COLORS.textSecondary} />
                 </TouchableOpacity>
               </View>
 
@@ -118,11 +122,7 @@ export default function AppDropdown({
                         {item}
                       </Text>
                       {selected ? (
-                        <MaterialCommunityIcons
-                          name="check"
-                          size={18}
-                          color={COLORS.secondary}
-                        />
+                        <Check size={18} color={COLORS.deepForest} />
                       ) : null}
                     </TouchableOpacity>
                   );
@@ -146,7 +146,10 @@ const styles = StyleSheet.create({
   label: {
     ...TYPOGRAPHY.label,
     color: COLORS.textPrimary,
-    marginBottom: SPACING.xs + 2,
+    marginBottom: 6,
+  },
+  labelDark: {
+    color: COLORS.textOnDark,
   },
   required: {
     color: COLORS.error,
@@ -159,25 +162,35 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
-    minHeight: 48,
+    minHeight: 50,
+  },
+  selectorDark: {
+    backgroundColor: COLORS.darkSurface,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   selectorError: {
     borderColor: COLORS.error,
   },
   selectorDisabled: {
     backgroundColor: COLORS.surfaceAlt,
-    opacity: 0.7,
+    opacity: 0.65,
   },
   leftIcon: {
-    marginRight: SPACING.sm,
+    marginRight: SPACING.sm + 2,
   },
   valueText: {
     flex: 1,
     ...TYPOGRAPHY.body,
     color: COLORS.textPrimary,
   },
+  valueTextDark: {
+    color: COLORS.textOnDark,
+  },
   placeholderText: {
     color: COLORS.textMuted,
+  },
+  placeholderDark: {
+    color: COLORS.textOnDarkMuted,
   },
   errorText: {
     ...TYPOGRAPHY.caption,
@@ -186,53 +199,52 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.xl,
+    backgroundColor: 'rgba(17, 27, 25, 0.55)',
+    justifyContent: 'flex-end',
   },
   modalContainer: {
-    maxHeight: '70%',
+    maxHeight: '72%',
   },
   modalSheet: {
     backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    paddingBottom: SPACING.lg,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
+    paddingVertical: SPACING.md + 2,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     backgroundColor: COLORS.background,
   },
   modalTitle: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
+    paddingVertical: SPACING.md + 2,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.surfaceAlt,
   },
   optionRowSelected: {
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.accentLight,
   },
   optionText: {
     ...TYPOGRAPHY.body,
     color: COLORS.textPrimary,
   },
   optionTextSelected: {
-    fontWeight: '600',
-    color: COLORS.secondary,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
   emptyText: {
     ...TYPOGRAPHY.body,

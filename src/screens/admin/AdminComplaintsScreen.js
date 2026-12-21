@@ -3,15 +3,13 @@ import {
   View,
   Text,
   FlatList,
-  TextInput,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SlidersHorizontal } from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -25,11 +23,15 @@ import { ROLES } from '../../constants/roles';
 import { DEFAULT_ZONES } from '../../constants/zones';
 import { formatTimestamp } from '../../utils/dateUtils';
 import MunicipalBranding from '../../components/common/MunicipalBranding';
+import SearchBar from '../../components/common/SearchBar';
 import AppCard from '../../components/common/AppCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import AppDropdown from '../../components/common/AppDropdown';
+import AppButton from '../../components/common/AppButton';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
 import AssignWiremanModal from '../../components/modals/AssignWiremanModal';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 const STATUS_OPTIONS = [
   'All',
@@ -172,41 +174,31 @@ export default function AdminComplaintsScreen({ navigation }) {
         <MunicipalBranding variant="compact" subtitle="All Complaints" dark />
         <TouchableOpacity
           onPress={() => setShowFilters((prev) => !prev)}
-          style={styles.filterToggleBtn}
+          style={[styles.filterToggleBtn, showFilters && styles.filterToggleActive]}
         >
-          <MaterialCommunityIcons
-            name={showFilters ? 'filter-off-outline' : 'filter-outline'}
-            size={20}
-            color={COLORS.textOnPrimary}
+          <SlidersHorizontal
+            size={16}
+            color={showFilters ? COLORS.deepForest : COLORS.textOnDark}
           />
-          <Text style={styles.filterToggleText}>Filters</Text>
+          <Text
+            style={[
+              styles.filterToggleText,
+              showFilters && styles.filterToggleTextActive,
+            ]}
+          >
+            Filters
+          </Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.searchBarWrap}>
-        <View style={styles.searchBox}>
-          <MaterialCommunityIcons
-            name="magnify"
-            size={20}
-            color={COLORS.textSecondary}
-          />
-          <TextInput
+        <View style={styles.searchPad}>
+          <SearchBar
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search by Complaint ID or Pole ID..."
-            placeholderTextColor={COLORS.textMuted}
-            style={styles.searchInput}
             autoCapitalize="characters"
           />
-          {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <MaterialCommunityIcons
-                name="close-circle"
-                size={18}
-                color={COLORS.textMuted}
-              />
-            </TouchableOpacity>
-          ) : null}
         </View>
 
         <ScrollView
@@ -266,80 +258,79 @@ export default function AdminComplaintsScreen({ navigation }) {
         ) : null}
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={filteredComplaints}
-          keyExtractor={(item) => item.id || item.complaintId}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <AppCard style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View style={styles.flex}>
-                  <Text style={styles.complaintId}>{item.complaintId}</Text>
-                  <Text style={styles.dateText}>
-                    {formatTimestamp(item.createdAt)} • Citizen: {item.citizenName}
-                  </Text>
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={3} />
+          </View>
+        ) : (
+          <FlatList
+            data={filteredComplaints}
+            keyExtractor={(item) => item.id || item.complaintId}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => (
+              <AppCard style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <View style={styles.flex}>
+                    <Text style={styles.complaintId}>{item.complaintId}</Text>
+                    <Text style={styles.dateText}>
+                      {formatTimestamp(item.createdAt)} • {item.citizenName}
+                    </Text>
+                  </View>
+                  <StatusBadge status={item.status} />
                 </View>
-                <StatusBadge status={item.status} />
-              </View>
 
-              <Text style={styles.issueTitle}>{item.issueType}</Text>
-              <Text style={styles.metaLine}>
-                Pole: {item.poleId} • {item.zone}, {item.ward}
-              </Text>
-              <Text style={styles.wiremanLine}>
-                {item.assignedWiremanName
-                  ? `Assigned: ${item.assignedWiremanName}`
-                  : 'Unassigned'}
-              </Text>
+                <Text style={styles.issueTitle}>{item.issueType}</Text>
+                <Text style={styles.metaLine}>
+                  Pole {item.poleId} • {item.zone}, {item.ward}
+                </Text>
+                <Text style={styles.wiremanLine}>
+                  {item.assignedWiremanName
+                    ? `Wireman: ${item.assignedWiremanName}`
+                    : 'Unassigned'}
+                </Text>
 
-              <View style={styles.actionsRow}>
-                <TouchableOpacity
-                  onPress={() => openDetail(item)}
-                  style={styles.actionBtnOutline}
-                >
-                  <Text style={styles.actionOutlineText}>View Details</Text>
-                </TouchableOpacity>
-
-                {item.status === COMPLAINT_STATUS.PENDING ? (
-                  <TouchableOpacity
-                    onPress={() => setAssignTarget(item)}
-                    style={styles.actionBtnPrimary}
-                  >
-                    <Text style={styles.actionPrimaryText}>Assign Wireman</Text>
-                  </TouchableOpacity>
-                ) : null}
-
-                {item.status === COMPLAINT_STATUS.COMPLETED ? (
-                  <TouchableOpacity
+                <View style={styles.actionsRow}>
+                  <AppButton
+                    title="Inspect"
                     onPress={() => openDetail(item)}
-                    style={styles.actionBtnVerify}
-                  >
-                    <Text style={styles.actionPrimaryText}>Verify Repair</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            </AppCard>
-          )}
-          ListEmptyComponent={
-            <AppCard style={styles.emptyCard}>
-              <MaterialCommunityIcons
-                name="clipboard-search-outline"
-                size={34}
-                color={COLORS.textSecondary}
+                    variant="outline"
+                    size="sm"
+                    style={styles.actionBtn}
+                  />
+
+                  {item.status === COMPLAINT_STATUS.PENDING ? (
+                    <AppButton
+                      title="Assign Wireman"
+                      onPress={() => setAssignTarget(item)}
+                      variant="lime"
+                      size="sm"
+                      style={styles.actionBtn}
+                    />
+                  ) : null}
+
+                  {item.status === COMPLAINT_STATUS.COMPLETED ? (
+                    <AppButton
+                      title="Verify Repair"
+                      onPress={() => openDetail(item)}
+                      variant="primary"
+                      size="sm"
+                      style={styles.actionBtn}
+                    />
+                  ) : null}
+                </View>
+              </AppCard>
+            )}
+            ListEmptyComponent={
+              <EmptyState
+                type="no-search"
+                title="No Matching Complaints"
+                subtitle="Adjust your search query or filters to view complaints."
               />
-              <Text style={styles.emptyTitle}>No Matching Complaints</Text>
-              <Text style={styles.emptySubtitle}>
-                Adjust your search query or filters to view complaints.
-              </Text>
-            </AppCard>
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </View>
 
       <AssignWiremanModal
         visible={Boolean(assignTarget)}
@@ -357,13 +348,13 @@ export default function AdminComplaintsScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
@@ -373,64 +364,59 @@ const styles = StyleSheet.create({
   filterToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs + 2,
-    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    gap: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  filterToggleActive: {
+    backgroundColor: COLORS.electricLime,
+    borderColor: COLORS.electricLime,
   },
   filterToggleText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textOnPrimary,
-    fontWeight: '600',
-    marginLeft: 4,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.textOnDark,
+  },
+  filterToggleTextActive: {
+    color: COLORS.deepForest,
   },
   searchBarWrap: {
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.sm + 2,
   },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    marginHorizontal: SPACING.lg,
-    paddingHorizontal: SPACING.md,
-    height: 42,
-  },
-  searchInput: {
-    flex: 1,
-    ...TYPOGRAPHY.body,
-    color: COLORS.textPrimary,
-    marginLeft: SPACING.sm,
+  searchPad: {
+    paddingHorizontal: SPACING.lg,
   },
   statusScroll: {
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm + 2,
+    paddingVertical: SPACING.sm + 4,
     gap: SPACING.sm,
   },
   pill: {
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 1,
+    paddingVertical: 7,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: COLORS.background,
   },
   pillActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
+    borderColor: COLORS.deepForest,
   },
   pillText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontFamily: FONTS.bodySemiBold,
     color: COLORS.textSecondary,
   },
   pillTextActive: {
-    color: COLORS.textOnPrimary,
+    color: COLORS.electricLime,
   },
   expandedFilters: {
     paddingHorizontal: SPACING.lg,
@@ -443,10 +429,12 @@ const styles = StyleSheet.create({
   filterCol: {
     flex: 1,
   },
-  centerBox: {
+  contentWrap: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  pad: {
+    padding: SPACING.lg,
   },
   listContent: {
     padding: SPACING.lg,
@@ -454,32 +442,32 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: SPACING.md,
-    padding: SPACING.md + 2,
+    padding: SPACING.lg,
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.xs + 2,
+    marginBottom: SPACING.sm,
   },
   complaintId: {
     ...TYPOGRAPHY.label,
-    color: COLORS.primary,
-    fontSize: 14,
+    fontFamily: FONTS.headingBold,
+    color: COLORS.deepForest,
   },
   dateText: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
-    marginTop: 1,
+    marginTop: 2,
   },
   issueTitle: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.textPrimary,
+    color: COLORS.deepForest,
   },
   metaLine: {
     ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodyMedium,
     color: COLORS.textPrimary,
-    fontWeight: '500',
     marginTop: 4,
   },
   wiremanLine: {
@@ -491,58 +479,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACING.sm,
     marginTop: SPACING.md,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.md,
     borderTopWidth: 1,
     borderTopColor: COLORS.surfaceAlt,
   },
-  actionBtnOutline: {
+  actionBtn: {
     flex: 1,
-    height: 36,
-    borderRadius: RADIUS.sm,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionOutlineText: {
-    ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  actionBtnPrimary: {
-    flex: 1,
-    height: 36,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionBtnVerify: {
-    flex: 1,
-    height: 36,
-    borderRadius: RADIUS.sm,
-    backgroundColor: COLORS.success,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionPrimaryText: {
-    ...TYPOGRAPHY.caption,
-    fontWeight: '600',
-    color: COLORS.textOnPrimary,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
-    marginTop: SPACING.sm,
-  },
-  emptySubtitle: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.xs,
   },
 });

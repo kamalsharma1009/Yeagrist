@@ -4,21 +4,31 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import {
+  Bell,
+  User,
+  Plus,
+  ClipboardList,
+  Clock,
+  Wrench,
+  CheckCircle2,
+  ArrowUpRight,
+} from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import { subscribeToCitizenComplaints } from '../../services/complaintService';
 import { COMPLAINT_STATUS } from '../../constants/complaintStatus';
 import MunicipalBranding from '../../components/common/MunicipalBranding';
 import AppButton from '../../components/common/AppButton';
-import AppCard from '../../components/common/AppCard';
 import StatCard from '../../components/cards/StatCard';
 import ComplaintCard from '../../components/cards/ComplaintCard';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function CitizenDashboardScreen({ navigation }) {
   const { user, userProfile } = useAuth();
@@ -77,133 +87,138 @@ export default function CitizenDashboardScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.topBar}>
-        <MunicipalBranding variant="compact" dark />
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Notifications')}
-            style={styles.iconBtn}
-            accessibilityLabel="Notifications"
-          >
-            <MaterialCommunityIcons
-              name="bell-outline"
-              size={22}
-              color={COLORS.textOnPrimary}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Profile')}
-            style={styles.iconBtn}
-            accessibilityLabel="User Profile"
-          >
-            <MaterialCommunityIcons
-              name="account-circle-outline"
-              size={24}
-              color={COLORS.textOnPrimary}
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.welcomeBox}>
-          <Text style={styles.welcomeText}>
-            Welcome back, {userProfile?.name || 'Citizen'}
-          </Text>
-          <Text style={styles.zoneSubtext}>
-            {userProfile?.zone && userProfile?.ward
-              ? `${userProfile.zone} • ${userProfile.ward}`
-              : 'Ichalkaranji Municipal Corporation'}
-          </Text>
-        </View>
-
-        <View style={styles.statsRow}>
-          <StatCard
-            label="Total Complaints"
-            value={stats.total}
-            icon="clipboard-text-outline"
-            accentColor={COLORS.primary}
-          />
-          <StatCard
-            label="Pending"
-            value={stats.pending}
-            icon="clock-outline"
-            accentColor={COLORS.status.Pending.border}
-          />
-        </View>
-
-        <View style={[styles.statsRow, styles.statsRowBottom]}>
-          <StatCard
-            label="In Progress"
-            value={stats.inProgress}
-            icon="wrench-outline"
-            accentColor={COLORS.status['In Progress'].border}
-          />
-          <StatCard
-            label="Completed"
-            value={stats.completed}
-            icon="check-circle-outline"
-            accentColor={COLORS.status.Completed.border}
-          />
-        </View>
-
-        <AppButton
-          title="+ Register New Complaint"
-          onPress={() => navigation.navigate('RegisterComplaint')}
-          variant="primary"
-          icon="lightbulb-alert-outline"
-          style={styles.registerBtn}
-        />
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>My Recent Complaints</Text>
-          {complaints.length > 0 ? (
-            <TouchableOpacity onPress={() => navigation.navigate('My Complaints')}>
-              <Text style={styles.viewAllText}>View All</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {loading ? (
-          <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.loadingText}>Loading your complaints...</Text>
+        {/* Dark Forest Hero Section */}
+        <View style={styles.heroSection}>
+          <View style={styles.topBar}>
+            <MunicipalBranding
+              variant="compact"
+              subtitle="Citizen Portal"
+              dark
+            />
+            <View style={styles.headerActions}>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Notifications')}
+                style={styles.iconBtn}
+                accessibilityLabel="Notifications"
+              >
+                <Bell size={20} color={COLORS.textOnDark} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Profile')}
+                style={styles.avatarBtn}
+                accessibilityLabel="User Profile"
+              >
+                <User size={18} color={COLORS.deepForest} />
+              </TouchableOpacity>
+            </View>
           </View>
-        ) : error ? (
-          <AppCard style={styles.emptyCard}>
-            <MaterialCommunityIcons
-              name="alert-circle-outline"
-              size={32}
-              color={COLORS.error}
-            />
-            <Text style={styles.emptyTitle}>Unable to load complaints</Text>
-            <Text style={styles.emptySubtitle}>{error}</Text>
-          </AppCard>
-        ) : recentComplaints.length === 0 ? (
-          <AppCard style={styles.emptyCard}>
-            <MaterialCommunityIcons
-              name="lightbulb-on-outline"
-              size={36}
-              color={COLORS.secondary}
-            />
-            <Text style={styles.emptyTitle}>No Complaints Registered</Text>
-            <Text style={styles.emptySubtitle}>
-              Report a non-working or damaged street light pole to get started.
+
+          <Animated.View entering={FadeInDown.duration(320)} style={styles.greetingBox}>
+            <Text style={styles.greetingLabel}>Welcome back,</Text>
+            <Text style={styles.userName}>{userProfile?.name || 'Citizen'}</Text>
+            <Text style={styles.zoneMeta}>
+              {userProfile?.zone && userProfile?.ward
+                ? `${userProfile.zone} • ${userProfile.ward}`
+                : 'Ichalkaranji Mahanagarpalika'}
             </Text>
-          </AppCard>
-        ) : (
-          recentComplaints.map((item) => (
-            <ComplaintCard
-              key={item.id}
-              complaint={item}
-              onPress={() => openComplaintDetail(item)}
-              onViewHistory={() => openComplaintDetail(item)}
+          </Animated.View>
+
+          <View style={styles.statsGrid}>
+            <View style={styles.statsRow}>
+              <StatCard
+                variant="dark"
+                label="Total"
+                value={stats.total}
+                icon={ClipboardList}
+                accentColor={COLORS.electricLime}
+              />
+              <StatCard
+                variant="dark"
+                label="Pending"
+                value={stats.pending}
+                icon={Clock}
+                accentColor={COLORS.status.Pending.solid}
+              />
+            </View>
+            <View style={styles.statsRow}>
+              <StatCard
+                variant="dark"
+                label="In Progress"
+                value={stats.inProgress}
+                icon={Wrench}
+                accentColor={COLORS.status['In Progress'].solid}
+              />
+              <StatCard
+                variant="dark"
+                label="Completed"
+                value={stats.completed}
+                icon={CheckCircle2}
+                accentColor={COLORS.status.Completed.solid}
+              />
+            </View>
+          </View>
+
+          <AppButton
+            title="Register New Complaint"
+            onPress={() => navigation.navigate('RegisterComplaint')}
+            variant="lime"
+            size="lg"
+            icon={Plus}
+            style={styles.ctaButton}
+          />
+        </View>
+
+        {/* Warm Ivory Content Section */}
+        <View style={styles.bodySection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>My Recent Complaints</Text>
+            {complaints.length > 0 ? (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Complaints')}
+                style={styles.viewAllBtn}
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <ArrowUpRight size={15} color={COLORS.deepForest} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {loading ? (
+            <LoadingSkeleton count={3} />
+          ) : error ? (
+            <EmptyState
+              type="no-complaints"
+              title="Unable to Load Complaints"
+              subtitle={error}
             />
-          ))
-        )}
+          ) : recentComplaints.length === 0 ? (
+            <EmptyState
+              type="no-complaints"
+              title="No Complaints Registered"
+              subtitle="Spotted a non-working or damaged street light pole? Submit a complaint in under a minute."
+              action={
+                <AppButton
+                  title="Report Street Light Issue"
+                  onPress={() => navigation.navigate('RegisterComplaint')}
+                  icon={Plus}
+                />
+              }
+            />
+          ) : (
+            recentComplaints.map((item) => (
+              <ComplaintCard
+                key={item.id}
+                complaint={item}
+                onPress={() => openComplaintDetail(item)}
+                onViewHistory={() => openComplaintDetail(item)}
+              />
+            ))
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -212,54 +227,82 @@ export default function CitizenDashboardScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: COLORS.deepForest,
+  },
+  scrollContent: {
+    flexGrow: 1,
     backgroundColor: COLORS.background,
+    paddingBottom: SPACING.xxxl,
+  },
+  heroSection: {
+    backgroundColor: COLORS.deepForest,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.xl,
+    borderBottomLeftRadius: RADIUS.xl,
+    borderBottomRightRadius: RADIUS.xl,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: SPACING.lg,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
+    gap: SPACING.sm,
   },
   iconBtn: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.darkSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  avatarBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.electricLime,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scrollContent: {
-    padding: SPACING.lg,
-    paddingBottom: SPACING.xxxl,
-  },
-  welcomeBox: {
+  greetingBox: {
     marginBottom: SPACING.lg,
   },
-  welcomeText: {
-    ...TYPOGRAPHY.h1,
-    color: COLORS.primary,
+  greetingLabel: {
+    ...TYPOGRAPHY.subtitle,
+    color: COLORS.textOnDarkMuted,
   },
-  zoneSubtext: {
-    ...TYPOGRAPHY.caption,
-    color: COLORS.textSecondary,
+  userName: {
+    ...TYPOGRAPHY.display,
+    color: COLORS.textOnDark,
     marginTop: 2,
+  },
+  zoneMeta: {
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodyMedium,
+    color: COLORS.electricLime,
+    marginTop: 4,
+  },
+  statsGrid: {
+    gap: SPACING.sm + 2,
+    marginBottom: SPACING.lg,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: SPACING.md,
-    marginBottom: SPACING.md,
+    gap: SPACING.sm + 2,
   },
-  statsRowBottom: {
-    marginBottom: SPACING.lg,
+  ctaButton: {
+    marginTop: 2,
   },
-  registerBtn: {
-    marginBottom: SPACING.xl,
+  bodySection: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.xl,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -268,35 +311,23 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   sectionTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    ...TYPOGRAPHY.h2,
+    color: COLORS.deepForest,
+  },
+  viewAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.sm + 4,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
   },
   viewAllText: {
-    ...TYPOGRAPHY.label,
-    color: COLORS.secondary,
-  },
-  centerBox: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  loadingText: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.sm,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
-    marginTop: SPACING.sm,
-  },
-  emptySubtitle: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.xs,
+    ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
 });

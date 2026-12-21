@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS, TYPOGRAPHY, RADIUS, SPACING } from '../../theme';
+import { COLORS, FONTS, TYPOGRAPHY, RADIUS, SPACING } from '../../theme';
 
 export default function StatusBadge({ status }) {
   const palette = COLORS.status[status] || {
     text: COLORS.textSecondary,
     bg: COLORS.surfaceAlt,
     border: COLORS.border,
+    solid: COLORS.textSecondary,
   };
 
   return (
@@ -15,8 +16,9 @@ export default function StatusBadge({ status }) {
         styles.badge,
         { backgroundColor: palette.bg, borderColor: palette.border },
       ]}
+      accessibilityLabel={`Status: ${status}`}
     >
-      <View style={[styles.dot, { backgroundColor: palette.text }]} />
+      <View style={[styles.dot, { backgroundColor: palette.solid }]} />
       <Text style={[styles.text, { color: palette.text }]}>{status}</Text>
     </View>
   );
@@ -28,7 +30,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs,
+    paddingVertical: 4,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
   },
@@ -40,6 +42,6 @@ const styles = StyleSheet.create({
   },
   text: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '600',
+    fontFamily: FONTS.bodySemiBold,
   },
 });

@@ -69,10 +69,38 @@ export async function createComplaint({
     throw new Error('Firestore is not initialized.');
   }
 
+  const normalizedPoleId = poleId.trim().toUpperCase();
+
+  // Prevent duplicate active complaints by the same citizen for the same pole
+  const existingSnap = await getDocs(
+    query(
+      collection(db, COMPLAINTS_COLLECTION),
+      where('citizenId', '==', citizenId),
+      where('poleId', '==', normalizedPoleId)
+    )
+  );
+
+  const activeDuplicate = existingSnap.docs
+    .map((d) => d.data())
+    .find((c) =>
+      [
+        COMPLAINT_STATUS.PENDING,
+        COMPLAINT_STATUS.ASSIGNED,
+        COMPLAINT_STATUS.IN_PROGRESS,
+      ].includes(c.status)
+    );
+
+  if (activeDuplicate) {
+    throw new Error(
+      `An active complaint (${activeDuplicate.complaintId}, status: ${activeDuplicate.status}) is already open for Pole ${normalizedPoleId}.`
+    );
+  }
+
   const complaintId = generateComplaintId();
   const complaintRef = doc(db, COMPLAINTS_COLLECTION, complaintId);
   const historyRef = doc(collection(db, HISTORY_COLLECTION));
   const notificationRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+  const adminNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
 
   const batch = writeBatch(db);
 
@@ -118,6 +146,16 @@ export async function createComplaint({
     recipientId: citizenId,
     title: 'Complaint Registered',
     message: `Your complaint ${complaintId} for Pole ${poleId.trim().toUpperCase()} has been registered.`,
+    complaintId,
+    isRead: false,
+    createdAt: serverTimestamp(),
+  });
+
+  batch.set(adminNotifRef, {
+    notificationId: adminNotifRef.id,
+    recipientId: 'ALL_ADMINS',
+    title: 'New Complaint Registered',
+    message: `New complaint ${complaintId} for Pole ${poleId.trim().toUpperCase()} (${zone} • ${ward}) submitted by ${citizenName || 'Citizen'}.`,
     complaintId,
     isRead: false,
     createdAt: serverTimestamp(),
@@ -210,6 +248,18 @@ export async function getComplaintFeedback(complaintId, citizenId) {
   return { id: snap.docs[0].id, ...snap.docs[0].data() };
 }
 
+export async function getFeedbackByComplaintId(complaintId) {
+  if (!db || !complaintId) return null;
+
+  const q = query(
+    collection(db, FEEDBACK_COLLECTION),
+    where('complaintId', '==', complaintId)
+  );
+  const snap = await getDocs(q);
+  if (snap.empty) return null;
+  return { id: snap.docs[0].id, ...snap.docs[0].data() };
+}
+
 export async function submitComplaintFeedback({
   complaintId,
   citizenId,
@@ -275,6 +325,7 @@ export async function startComplaintRepair({
   const complaintRef = doc(db, COMPLAINTS_COLLECTION, complaintId);
   const historyRef = doc(collection(db, HISTORY_COLLECTION));
   const citizenNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+  const adminNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(complaintRef);
@@ -343,6 +394,7 @@ export async function completeComplaintRepair({
   const complaintRef = doc(db, COMPLAINTS_COLLECTION, complaintId);
   const historyRef = doc(collection(db, HISTORY_COLLECTION));
   const citizenNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+  const adminNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(complaintRef);
@@ -390,6 +442,16 @@ export async function completeComplaintRepair({
         createdAt: serverTimestamp(),
       });
     }
+
+    transaction.set(adminNotifRef, {
+      notificationId: adminNotifRef.id,
+      recipientId: 'ALL_ADMINS',
+      title: 'Repair Ready for Verification',
+      message: `Wireman ${wiremanName || 'Staff'} completed repair for ${complaintId} (Pole ${data.poleId}).`,
+      complaintId,
+      isRead: false,
+      createdAt: serverTimestamp(),
+    });
   });
 }
 
@@ -505,6 +567,7 @@ export async function rejectComplaint({
   const complaintRef = doc(db, COMPLAINTS_COLLECTION, complaintId);
   const historyRef = doc(collection(db, HISTORY_COLLECTION));
   const citizenNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+  const adminNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(complaintRef);
@@ -561,6 +624,7 @@ export async function verifyAndCloseComplaint({
   const complaintRef = doc(db, COMPLAINTS_COLLECTION, complaintId);
   const historyRef = doc(collection(db, HISTORY_COLLECTION));
   const citizenNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+  const adminNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
 
   await runTransaction(db, async (transaction) => {
     const snap = await transaction.get(complaintRef);
@@ -666,6 +730,70 @@ export async function reopenComplaint({
         recipientId: data.citizenId,
         title: 'Complaint Reopened',
         message: `Your complaint ${complaintId} has been reopened for further repair.`,
+        complaintId,
+        isRead: false,
+        createdAt: serverTimestamp(),
+      });
+    }
+  });
+}
+
+/**
+ * Cancels a wireman assignment and returns an Assigned complaint to Pending.
+ */
+export async function cancelComplaintAssignment({
+  complaintId,
+  reason,
+  adminId,
+  adminName,
+}) {
+  if (!db) throw new Error('Firestore is not initialized.');
+
+  const complaintRef = doc(db, COMPLAINTS_COLLECTION, complaintId);
+  const historyRef = doc(collection(db, HISTORY_COLLECTION));
+  const wiremanNotifRef = doc(collection(db, NOTIFICATIONS_COLLECTION));
+
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(complaintRef);
+    if (!snap.exists()) throw new Error('Complaint not found.');
+
+    const data = snap.data();
+    if (data.status !== COMPLAINT_STATUS.ASSIGNED) {
+      throw new Error(
+        `Only Assigned complaints can have their assignment cancelled. Current status: "${data.status}".`
+      );
+    }
+
+    const previousWiremanId = data.assignedWiremanId;
+    const previousWiremanName = data.assignedWiremanName || 'Wireman';
+
+    transaction.update(complaintRef, {
+      assignedWiremanId: null,
+      assignedWiremanName: null,
+      assignedAt: null,
+      status: COMPLAINT_STATUS.PENDING,
+      updatedAt: serverTimestamp(),
+    });
+
+    transaction.set(historyRef, {
+      historyId: historyRef.id,
+      complaintId,
+      status: COMPLAINT_STATUS.PENDING,
+      description: reason?.trim()
+        ? `Assignment to ${previousWiremanName} cancelled: ${reason.trim()}`
+        : `Assignment to ${previousWiremanName} cancelled by Administrator.`,
+      updatedBy: adminId,
+      updatedByName: adminName || 'Administrator',
+      updatedByRole: ROLES.ADMIN,
+      timestamp: serverTimestamp(),
+    });
+
+    if (previousWiremanId) {
+      transaction.set(wiremanNotifRef, {
+        notificationId: wiremanNotifRef.id,
+        recipientId: previousWiremanId,
+        title: 'Assignment Cancelled',
+        message: `Your assignment for complaint ${complaintId} (Pole ${data.poleId}) has been cancelled.`,
         complaintId,
         isRead: false,
         createdAt: serverTimestamp(),

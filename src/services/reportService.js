@@ -1,9 +1,46 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as XLSX from 'xlsx';
 import { COMPLAINT_STATUS } from '../constants/complaintStatus';
-import { formatTimestamp } from '../utils/dateUtils';
+import { formatDateTime } from '../utils/dateUtils';
+import {
+  estimateBase64SizeKB,
+  formatBase64DataUri,
+} from './imageService';
+
+function toMillis(ts) {
+  if (!ts) return null;
+  if (typeof ts?.toDate === 'function') return ts.toDate().getTime();
+  if (ts instanceof Date) return ts.getTime();
+  const parsed = new Date(ts).getTime();
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function formatDurationHours(startTs, endTs) {
+  const start = toMillis(startTs);
+  const end = toMillis(endTs);
+  if (!start || !end || end < start) return '—';
+  const hours = (end - start) / (1000 * 60 * 60);
+  if (hours < 1) {
+    return `${Math.max(1, Math.round(hours * 60))} mins`;
+  }
+  return `${hours.toFixed(1)} hrs`;
+}
+
+function buildMapsUrl(lat, lng) {
+  if (lat == null || lng == null) return '—';
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 export function buildReportSummary(complaints = [], wiremen = [], zones = []) {
   const total = complaints.length;
@@ -107,20 +144,13 @@ export function buildReportSummary(complaints = [], wiremen = [], zones = []) {
     const dayEnd = new Date(day.setHours(23, 59, 59, 999)).getTime();
 
     const registeredCount = complaints.filter((c) => {
-      const ms =
-        typeof c.createdAt?.toDate === 'function'
-          ? c.createdAt.toDate().getTime()
-          : new Date(c.createdAt).getTime();
-      return ms >= dayStart && ms <= dayEnd;
+      const ms = toMillis(c.createdAt);
+      return ms !== null && ms >= dayStart && ms <= dayEnd;
     }).length;
 
     const resolvedCount = complaints.filter((c) => {
-      if (!c.completedAt) return false;
-      const ms =
-        typeof c.completedAt?.toDate === 'function'
-          ? c.completedAt.toDate().getTime()
-          : new Date(c.completedAt).getTime();
-      return ms >= dayStart && ms <= dayEnd;
+      const ms = toMillis(c.completedAt);
+      return ms !== null && ms >= dayStart && ms <= dayEnd;
     }).length;
 
     trends.push({ label, registered: registeredCount, resolved: resolvedCount });
@@ -142,7 +172,7 @@ export function buildReportSummary(complaints = [], wiremen = [], zones = []) {
   };
 }
 
-export async function exportReportToPDF(report) {
+export async function exportReportToPDF(report, complaints = []) {
   const { summary, zoneStats, wiremanStats } = report;
   const generatedOn = new Date().toLocaleString('en-IN');
 
@@ -150,7 +180,7 @@ export async function exportReportToPDF(report) {
     .map(
       (z) => `
       <tr>
-        <td><strong>${z.zoneName}</strong></td>
+        <td><strong>${escapeHtml(z.zoneName)}</strong></td>
         <td>${z.total}</td>
         <td>${z.pending}</td>
         <td>${z.inProgress}</td>
@@ -163,13 +193,55 @@ export async function exportReportToPDF(report) {
     .map(
       (w) => `
       <tr>
-        <td>${w.name} (${w.employeeId})</td>
-        <td>${w.zone}</td>
+        <td>${escapeHtml(w.name)} (${escapeHtml(w.employeeId)})</td>
+        <td>${escapeHtml(w.zone)}</td>
         <td>${w.assignedTotal}</td>
         <td>${w.completed}</td>
         <td>${w.rate}%</td>
       </tr>`
     )
+    .join('');
+
+  const complaintDetailsHtml = complaints
+    .map((c) => {
+      const mapsUrl = buildMapsUrl(c.latitude, c.longitude);
+      const citizenImg = c.complaintPhotoBase64
+        ? `<img src="${formatBase64DataUri(c.complaintPhotoBase64)}" style="width:140px;height:100px;object-fit:cover;border-radius:6px;border:1px solid #D8D5CB;" />`
+        : '<span style="color:#78827B;font-size:11px;">No citizen photo</span>';
+      const repairImg = c.repairPhotoBase64
+        ? `<img src="${formatBase64DataUri(c.repairPhotoBase64)}" style="width:140px;height:100px;object-fit:cover;border-radius:6px;border:1px solid #D8D5CB;" />`
+        : '<span style="color:#78827B;font-size:11px;">No repair photo</span>';
+
+      return `
+      <div class="complaint-card">
+        <div class="cc-header">
+          <strong>${escapeHtml(c.complaintId)}</strong> — Pole ${escapeHtml(c.poleId)}
+          <span class="cc-status">${escapeHtml(c.status)}</span>
+        </div>
+        <div class="cc-meta">
+          <strong>Issue:</strong> ${escapeHtml(c.issueType)} |
+          <strong>Location:</strong> ${escapeHtml(c.zone)}, ${escapeHtml(c.ward)} |
+          <strong>Citizen:</strong> ${escapeHtml(c.citizenName)} |
+          <strong>Wireman:</strong> ${escapeHtml(c.assignedWiremanName || 'Unassigned')}
+        </div>
+        <div class="cc-meta"><strong>Description:</strong> ${escapeHtml(c.description)}</div>
+        ${c.repairDescription ? `<div class="cc-meta"><strong>Repair Notes:</strong> ${escapeHtml(c.repairDescription)}</div>` : ''}
+        ${c.rejectionReason ? `<div class="cc-meta"><strong>Rejection Reason:</strong> ${escapeHtml(c.rejectionReason)}</div>` : ''}
+        <div class="cc-meta">
+          <strong>Registered:</strong> ${c.createdAt ? formatDateTime(c.createdAt) : '—'} |
+          <strong>Assigned:</strong> ${c.assignedAt ? formatDateTime(c.assignedAt) : '—'} |
+          <strong>Started:</strong> ${c.startedAt ? formatDateTime(c.startedAt) : '—'} |
+          <strong>Completed:</strong> ${c.completedAt ? formatDateTime(c.completedAt) : '—'} |
+          <strong>Verified:</strong> ${c.verifiedAt ? formatDateTime(c.verifiedAt) : '—'} |
+          <strong>Resolution Time:</strong> ${formatDurationHours(c.createdAt, c.completedAt || c.verifiedAt)}
+        </div>
+        ${mapsUrl !== '—' ? `<div class="cc-meta"><strong>GPS Map:</strong> <a href="${mapsUrl}">${c.latitude}, ${c.longitude}</a></div>` : ''}
+        <div class="cc-photos">
+          <div><div class="photo-lbl">Citizen Photo</div>${citizenImg}</div>
+          <div><div class="photo-lbl">Repair Photo</div>${repairImg}</div>
+        </div>
+      </div>`;
+    })
     .join('');
 
   const html = `
@@ -178,25 +250,31 @@ export async function exportReportToPDF(report) {
       <head>
         <meta charset="utf-8" />
         <style>
-          body { font-family: Arial, sans-serif; padding: 24px; color: #202A35; }
-          .header { border-bottom: 3px solid #142B4A; padding-bottom: 12px; margin-bottom: 20px; }
-          .org { font-size: 20px; font-weight: bold; color: #142B4A; }
-          .sub { font-size: 14px; color: #2457A7; margin-top: 4px; }
-          .meta { font-size: 11px; color: #718096; margin-top: 4px; }
-          h2 { color: #142B4A; font-size: 15px; margin-top: 22px; border-left: 4px solid #C5A15B; padding-left: 8px; }
-          .kpi-grid { display: flex; gap: 12px; margin-top: 10px; }
-          .kpi { flex: 1; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px; background: #F5F7FA; }
-          .kpi-val { font-size: 20px; font-weight: bold; color: #142B4A; }
-          .kpi-lbl { font-size: 11px; color: #718096; }
+          body { font-family: Arial, sans-serif; padding: 24px; color: #111B19; }
+          .header { border-bottom: 3px solid #111B19; padding-bottom: 12px; margin-bottom: 20px; }
+          .org { font-size: 20px; font-weight: bold; color: #111B19; }
+          .sub { font-size: 13px; color: #357F5B; margin-top: 4px; font-weight: bold; }
+          .meta { font-size: 11px; color: #78827B; margin-top: 4px; }
+          h2 { color: #111B19; font-size: 15px; margin-top: 22px; border-left: 4px solid #C8F36A; padding-left: 8px; }
+          .kpi-grid { display: flex; gap: 10px; margin-top: 10px; }
+          .kpi { flex: 1; border: 1px solid #D8D5CB; border-radius: 6px; padding: 10px; background: #F5F3ED; }
+          .kpi-val { font-size: 18px; font-weight: bold; color: #111B19; }
+          .kpi-lbl { font-size: 11px; color: #78827B; }
           table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-          th { background: #142B4A; color: #FFFFFF; text-align: left; padding: 8px; }
-          td { border-bottom: 1px solid #E2E8F0; padding: 8px; }
+          th { background: #111B19; color: #FFFFFF; text-align: left; padding: 8px; }
+          td { border-bottom: 1px solid #D8D5CB; padding: 8px; }
+          .complaint-card { border: 1px solid #D8D5CB; border-radius: 8px; padding: 12px; margin-top: 12px; background: #FFFFFF; page-break-inside: avoid; }
+          .cc-header { font-size: 13px; margin-bottom: 6px; display: flex; justify-content: space-between; }
+          .cc-status { background: #E8F6EE; color: #215B3E; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+          .cc-meta { font-size: 11px; color: #202A35; margin-bottom: 4px; line-height: 1.4; }
+          .cc-photos { display: flex; gap: 16px; margin-top: 8px; }
+          .photo-lbl { font-size: 10px; color: #78827B; margin-bottom: 3px; font-weight: bold; }
         </style>
       </head>
       <body>
         <div class="header">
-          <div class="org">Ichalkaranji Municipal Corporation</div>
-          <div class="sub">Smart Street Light Management System — Operations Report</div>
+          <div class="org">URBANFLOW • Ichalkaranji Mahanagarpalika</div>
+          <div class="sub">Smart Street Light Management System — Detailed Operations Report</div>
           <div class="meta">Generated on: ${generatedOn}</div>
         </div>
 
@@ -220,32 +298,55 @@ export async function exportReportToPDF(report) {
           <thead><tr><th>Wireman</th><th>Zone</th><th>Assigned</th><th>Completed</th><th>Rate</th></tr></thead>
           <tbody>${wiremanRowsHtml || '<tr><td colspan="5">No wiremen data</td></tr>'}</tbody>
         </table>
+
+        <h2>Detailed Complaint & Resolution Log (${complaints.length})</h2>
+        ${complaintDetailsHtml || '<p style="font-size:12px;color:#78827B;">No complaints recorded.</p>'}
       </body>
     </html>
   `;
 
-  const { uri } = await Print.printToFileAsync({ html });
-  const canShare = await Sharing.isAvailableAsync();
-  if (canShare) {
-    await Sharing.shareAsync(uri, {
-      mimeType: 'application/pdf',
-      dialogTitle: 'Export Municipal Street Light Report (PDF)',
-    });
+  // Write PDF via base64 into FileSystem.cacheDirectory so Sharing works in Expo Go & APK;
+  // fall back to native Print dialog if file sharing is unavailable.
+  try {
+    const result = await Print.printToFileAsync({ html, base64: true });
+    if (result?.base64) {
+      const targetUri = `${FileSystem.cacheDirectory}URBANFLOW_Report_${Date.now()}.pdf`;
+      await FileSystem.writeAsStringAsync(targetUri, result.base64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(targetUri, {
+          mimeType: 'application/pdf',
+          UTI: '.pdf',
+          dialogTitle: 'Export Municipal Street Light Report (PDF)',
+        });
+        return targetUri;
+      }
+    }
+  } catch (err) {
+    // Fallback to native Android print / Save as PDF dialog
   }
-  return uri;
+
+  await Print.printAsync({ html });
+  return null;
 }
 
 export async function exportReportToExcel(report, complaints = []) {
   const wb = XLSX.utils.book_new();
 
   const summaryRows = [
-    { Metric: 'Total Complaints', Count: report.summary.total },
-    { Metric: 'Pending', Count: report.summary.pending },
-    { Metric: 'Assigned', Count: report.summary.assigned },
-    { Metric: 'In Progress', Count: report.summary.inProgress },
-    { Metric: 'Completed (incl. Verified)', Count: report.summary.completed },
-    { Metric: 'Verified', Count: report.summary.verified },
-    { Metric: 'Rejected', Count: report.summary.rejected },
+    { Metric: 'Organization', Value: 'Ichalkaranji Mahanagarpalika' },
+    { Metric: 'System', Value: 'URBANFLOW Smart Street Light Management System' },
+    { Metric: 'Generated On', Value: new Date().toLocaleString('en-IN') },
+    { Metric: 'Total Complaints', Value: report.summary.total },
+    { Metric: 'Pending', Value: report.summary.pending },
+    { Metric: 'Assigned', Value: report.summary.assigned },
+    { Metric: 'In Progress', Value: report.summary.inProgress },
+    { Metric: 'Completed (incl. Verified)', Value: report.summary.completed },
+    { Metric: 'Verified', Value: report.summary.verified },
+    { Metric: 'Rejected', Value: report.summary.rejected },
   ];
   XLSX.utils.book_append_sheet(
     wb,
@@ -287,25 +388,65 @@ export async function exportReportToExcel(report, complaints = []) {
     'Wireman Performance'
   );
 
-  const complaintRows = complaints.map((c) => ({
-    'Complaint ID': c.complaintId,
-    'Pole ID': c.poleId,
-    Zone: c.zone,
-    Ward: c.ward,
-    'Issue Type': c.issueType,
-    Status: c.status,
-    Citizen: c.citizenName,
-    Wireman: c.assignedWiremanName || 'Unassigned',
-    'Created Date': formatTimestamp(c.createdAt),
+  const trendRows = report.trends.map((t) => ({
+    Date: t.label,
+    Registered: t.registered,
+    Resolved: t.resolved,
   }));
   XLSX.utils.book_append_sheet(
     wb,
+    XLSX.utils.json_to_sheet(trendRows),
+    '7-Day Trend'
+  );
+
+  const complaintRows = complaints.map((c) => {
+    const citizenPhotoKB = estimateBase64SizeKB(c.complaintPhotoBase64);
+    const repairPhotoKB = estimateBase64SizeKB(c.repairPhotoBase64);
+
+    return {
+      'Complaint ID': c.complaintId || c.id || '—',
+      'Pole ID': c.poleId || '—',
+      Zone: c.zone || '—',
+      Ward: c.ward || '—',
+      'Issue Type': c.issueType || '—',
+      'Complaint Description': c.description || '—',
+      Status: c.status || '—',
+      'Citizen Name': c.citizenName || '—',
+      'Citizen ID': c.citizenId || '—',
+      'Assigned Wireman': c.assignedWiremanName || 'Unassigned',
+      'Wireman ID': c.assignedWiremanId || '—',
+      Latitude: c.latitude ?? '—',
+      Longitude: c.longitude ?? '—',
+      'Google Maps Link': buildMapsUrl(c.latitude, c.longitude),
+      'Citizen Photo': c.complaintPhotoBase64
+        ? `Attached (${citizenPhotoKB} KB JPEG Base64 in Firestore)`
+        : 'Not Attached',
+      'Repair Description': c.repairDescription || '—',
+      'Repair Photo': c.repairPhotoBase64
+        ? `Attached (${repairPhotoKB} KB JPEG Base64 in Firestore)`
+        : 'Not Attached',
+      'Rejection Reason': c.rejectionReason || '—',
+      'Registered At': c.createdAt ? formatDateTime(c.createdAt) : '—',
+      'Assigned At': c.assignedAt ? formatDateTime(c.assignedAt) : '—',
+      'Repair Started At': c.startedAt ? formatDateTime(c.startedAt) : '—',
+      'Repair Completed At': c.completedAt ? formatDateTime(c.completedAt) : '—',
+      'Verified At': c.verifiedAt ? formatDateTime(c.verifiedAt) : '—',
+      'Last Updated At': c.updatedAt ? formatDateTime(c.updatedAt) : '—',
+      'Resolution Duration': formatDurationHours(
+        c.createdAt,
+        c.completedAt || c.verifiedAt
+      ),
+    };
+  });
+
+  XLSX.utils.book_append_sheet(
+    wb,
     XLSX.utils.json_to_sheet(complaintRows),
-    'Complaints'
+    'Complaints Detailed'
   );
 
   const base64 = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' });
-  const fileUri = `${FileSystem.cacheDirectory}IMC_StreetLight_Report_${Date.now()}.xlsx`;
+  const fileUri = `${FileSystem.cacheDirectory}URBANFLOW_Report_${Date.now()}.xlsx`;
   await FileSystem.writeAsStringAsync(fileUri, base64, {
     encoding: FileSystem.EncodingType.Base64,
   });

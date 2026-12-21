@@ -3,15 +3,14 @@ import {
   View,
   Text,
   FlatList,
-  TextInput,
   TouchableOpacity,
+  Modal,
   Switch,
-  ActivityIndicator,
   Alert,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { ArrowLeft, X, ChevronRight } from 'lucide-react-native';
 
 import {
   setUserActiveStatus,
@@ -20,14 +19,19 @@ import {
 import { subscribeToAllComplaints } from '../../services/complaintService';
 import { ROLES } from '../../constants/roles';
 import MunicipalBranding from '../../components/common/MunicipalBranding';
+import SearchBar from '../../components/common/SearchBar';
 import AppCard from '../../components/common/AppCard';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import ComplaintCard from '../../components/cards/ComplaintCard';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function CitizenManagementScreen({ navigation }) {
   const [citizens, setCitizens] = useState([]);
   const [complaints, setComplaints] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selectedCitizen, setSelectedCitizen] = useState(null);
 
   useEffect(() => {
     const unsubCitizens = subscribeToUsersByRole(
@@ -61,6 +65,12 @@ export default function CitizenManagementScreen({ navigation }) {
     );
   }, [citizens, searchQuery]);
 
+  const selectedCitizenComplaints = useMemo(() => {
+    if (!selectedCitizen) return [];
+    const uid = selectedCitizen.uid || selectedCitizen.id;
+    return complaints.filter((c) => c.citizenId === uid);
+  }, [selectedCitizen, complaints]);
+
   const handleToggleActive = async (citizen, nextVal) => {
     try {
       await setUserActiveStatus(citizen.uid || citizen.id, nextVal);
@@ -75,12 +85,9 @@ export default function CitizenManagementScreen({ navigation }) {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
+          accessibilityLabel="Go back"
         >
-          <MaterialCommunityIcons
-            name="arrow-left"
-            size={22}
-            color={COLORS.textOnPrimary}
-          />
+          <ArrowLeft size={20} color={COLORS.textOnDark} />
         </TouchableOpacity>
         <MunicipalBranding
           variant="compact"
@@ -90,84 +97,134 @@ export default function CitizenManagementScreen({ navigation }) {
       </View>
 
       <View style={styles.searchWrap}>
-        <View style={styles.searchBox}>
-          <MaterialCommunityIcons
-            name="magnify"
-            size={20}
-            color={COLORS.textSecondary}
-          />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search citizens by name, email, or phone..."
-            placeholderTextColor={COLORS.textMuted}
-            style={styles.searchInput}
-          />
-        </View>
+        <SearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search citizens by name, email, or phone..."
+        />
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={filteredCitizens}
-          keyExtractor={(item) => item.uid || item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => {
-            const uid = item.uid || item.id;
-            const complaintCount = complaints.filter(
-              (c) => c.citizenId === uid
-            ).length;
-            const isActive = item.isActive !== false;
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={3} />
+          </View>
+        ) : (
+          <FlatList
+            data={filteredCitizens}
+            keyExtractor={(item) => item.uid || item.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const uid = item.uid || item.id;
+              const complaintCount = complaints.filter(
+                (c) => c.citizenId === uid
+              ).length;
+              const isActive = item.isActive !== false;
 
-            return (
-              <AppCard style={styles.card}>
-                <View style={styles.row}>
-                  <View style={styles.flex}>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.meta}>
-                      {item.zone} • {item.ward}
-                    </Text>
-                    <Text style={styles.contact}>
-                      {item.phone} • {item.email}
+              return (
+                <AppCard style={styles.card}>
+                  <View style={styles.row}>
+                    <View style={styles.flex}>
+                      <Text style={styles.name}>{item.name}</Text>
+                      <Text style={styles.meta}>
+                        {item.zone} • {item.ward}
+                      </Text>
+                      <Text style={styles.contact}>
+                        {item.phone} • {item.email}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={isActive}
+                      onValueChange={(val) => handleToggleActive(item, val)}
+                      trackColor={{
+                        false: COLORS.border,
+                        true: COLORS.secondary,
+                      }}
+                      thumbColor={COLORS.surface}
+                    />
+                  </View>
+
+                  <View style={styles.footer}>
+                    <TouchableOpacity
+                      onPress={() => setSelectedCitizen(item)}
+                      style={styles.historyLink}
+                    >
+                      <Text style={styles.countText}>
+                        Complaints ({complaintCount})
+                      </Text>
+                      <ChevronRight size={15} color={COLORS.deepForest} />
+                    </TouchableOpacity>
+                    <Text
+                      style={[
+                        styles.statusText,
+                        { color: isActive ? COLORS.secondary : COLORS.error },
+                      ]}
+                    >
+                      {isActive ? 'Active' : 'Deactivated'}
                     </Text>
                   </View>
-                  <Switch
-                    value={isActive}
-                    onValueChange={(val) => handleToggleActive(item, val)}
-                    trackColor={{
-                      false: COLORS.border,
-                      true: COLORS.secondary,
-                    }}
-                    thumbColor={COLORS.surface}
-                  />
-                </View>
+                </AppCard>
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                type="no-search"
+                title="No Citizens Found"
+                subtitle="Try a different name, email, or phone number."
+              />
+            }
+          />
+        )}
+      </View>
 
-                <View style={styles.footer}>
-                  <Text style={styles.countText}>
-                    Total Complaints: {complaintCount}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.statusText,
-                      { color: isActive ? COLORS.success : COLORS.error },
-                    ]}
-                  >
-                    {isActive ? 'Active' : 'Deactivated'}
-                  </Text>
-                </View>
-              </AppCard>
-            );
-          }}
-          ListEmptyComponent={
-            <AppCard style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No Citizens Found</Text>
-            </AppCard>
-          }
-        />
-      )}
+      <Modal
+        visible={Boolean(selectedCitizen)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedCitizen(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <SafeAreaView style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalTitle}>
+                  {selectedCitizen?.name || 'Citizen'}
+                </Text>
+                <Text style={styles.modalSub}>
+                  {selectedCitizenComplaints.length} complaint(s) submitted
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setSelectedCitizen(null)}>
+                <X size={22} color={COLORS.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <FlatList
+              data={selectedCitizenComplaints}
+              keyExtractor={(item) => item.id || item.complaintId}
+              contentContainerStyle={styles.modalList}
+              renderItem={({ item }) => (
+                <ComplaintCard
+                  complaint={item}
+                  onPress={() => {
+                    setSelectedCitizen(null);
+                    navigation.navigate('AdminComplaintDetail', {
+                      complaintId: item.complaintId || item.id,
+                    });
+                  }}
+                />
+              )}
+              ListEmptyComponent={
+                <EmptyState
+                  type="no-complaints"
+                  title="No Complaints"
+                  subtitle="This citizen has not submitted any complaints."
+                />
+              }
+            />
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -175,48 +232,40 @@ export default function CitizenManagementScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   flex: {
     flex: 1,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
   },
   backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.sm,
+    backgroundColor: COLORS.darkSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: SPACING.md,
-    padding: 4,
   },
   searchWrap: {
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    padding: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm + 4,
   },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  contentWrap: {
+    flex: 1,
     backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: SPACING.md,
-    height: 42,
   },
-  searchInput: {
-    flex: 1,
-    ...TYPOGRAPHY.body,
-    color: COLORS.textPrimary,
-    marginLeft: SPACING.sm,
-  },
-  centerBox: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  pad: {
+    padding: SPACING.lg,
   },
   listContent: {
     padding: SPACING.lg,
@@ -224,7 +273,7 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: SPACING.md,
-    padding: SPACING.md + 2,
+    padding: SPACING.lg,
   },
   row: {
     flexDirection: 'row',
@@ -233,12 +282,12 @@ const styles = StyleSheet.create({
   },
   name: {
     ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+    color: COLORS.deepForest,
   },
   meta: {
     ...TYPOGRAPHY.caption,
+    fontFamily: FONTS.bodyMedium,
     color: COLORS.secondary,
-    fontWeight: '600',
     marginTop: 2,
   },
   contact: {
@@ -250,26 +299,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: SPACING.sm + 2,
+    marginTop: SPACING.md,
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
     borderTopColor: COLORS.surfaceAlt,
   },
+  historyLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.accentLight,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    gap: 3,
+  },
   countText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textPrimary,
-    fontWeight: '600',
+    fontFamily: FONTS.bodySemiBold,
+    color: COLORS.deepForest,
   },
   statusText: {
     ...TYPOGRAPHY.caption,
-    fontWeight: '700',
+    fontFamily: FONTS.bodySemiBold,
   },
-  emptyCard: {
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(17, 27, 25, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    maxHeight: '84%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: SPACING.xxl,
+    padding: SPACING.lg,
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: RADIUS.xl,
+    borderTopRightRadius: RADIUS.xl,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
+  modalTitle: {
+    ...TYPOGRAPHY.h2,
+    color: COLORS.deepForest,
+  },
+  modalSub: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  modalList: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.xxxl,
   },
 });

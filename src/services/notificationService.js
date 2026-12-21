@@ -44,7 +44,7 @@ export async function registerForPushNotificationsAsync(uid) {
       });
     }
 
-    if (!Device.isDevice) {
+    if (!Device.isDevice || Constants.appOwnership === 'expo') {
       return null;
     }
 
@@ -87,17 +87,23 @@ export async function registerForPushNotificationsAsync(uid) {
   }
 }
 
-export function subscribeToUserNotifications(uid, onData, onError) {
+export function subscribeToUserNotifications(uid, onData, onError, isAdmin = false) {
   if (!db || !uid) {
     onData([]);
     return () => {};
   }
 
-  const q = query(
-    collection(db, NOTIFICATIONS_COLLECTION),
-    where('recipientId', '==', uid),
-    orderBy('createdAt', 'desc')
-  );
+  const q = isAdmin
+    ? query(
+        collection(db, NOTIFICATIONS_COLLECTION),
+        where('recipientId', 'in', [uid, 'ALL_ADMINS']),
+        orderBy('createdAt', 'desc')
+      )
+    : query(
+        collection(db, NOTIFICATIONS_COLLECTION),
+        where('recipientId', '==', uid),
+        orderBy('createdAt', 'desc')
+      );
 
   return onSnapshot(
     q,

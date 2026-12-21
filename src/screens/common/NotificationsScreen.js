@@ -4,11 +4,10 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Bell, BellRing, CheckCheck } from 'lucide-react-native';
 
 import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../constants/roles';
@@ -20,7 +19,9 @@ import {
 import { formatDateTime } from '../../utils/dateUtils';
 import MunicipalBranding from '../../components/common/MunicipalBranding';
 import AppCard from '../../components/common/AppCard';
-import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
+import LoadingSkeleton from '../../components/common/LoadingSkeleton';
+import EmptyState from '../../components/common/EmptyState';
+import { COLORS, FONTS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function NotificationsScreen({ navigation }) {
   const { user, role } = useAuth();
@@ -39,11 +40,12 @@ export default function NotificationsScreen({ navigation }) {
         setNotifications(items);
         setLoading(false);
       },
-      () => setLoading(false)
+      () => setLoading(false),
+      role === ROLES.ADMIN
     );
 
     return () => unsubscribe();
-  }, [user?.uid]);
+  }, [user?.uid, role]);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.isRead).length,
@@ -85,75 +87,70 @@ export default function NotificationsScreen({ navigation }) {
             onPress={() => markAllNotificationsAsRead(user?.uid)}
             style={styles.markAllBtn}
           >
+            <CheckCheck size={15} color={COLORS.deepForest} />
             <Text style={styles.markAllText}>Mark All Read</Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
-      {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => handleNotificationPress(item)}
-            >
-              <AppCard
-                style={[
-                  styles.card,
-                  !item.isRead && styles.unreadCard,
-                ]}
+      <View style={styles.contentWrap}>
+        {loading ? (
+          <View style={styles.pad}>
+            <LoadingSkeleton count={3} />
+          </View>
+        ) : (
+          <FlatList
+            data={notifications}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => handleNotificationPress(item)}
               >
-                <View style={styles.row}>
-                  <View
-                    style={[
-                      styles.iconWrap,
-                      !item.isRead && styles.iconWrapUnread,
-                    ]}
-                  >
-                    <MaterialCommunityIcons
-                      name={item.isRead ? 'bell-outline' : 'bell-ring-outline'}
-                      size={20}
-                      color={
-                        item.isRead ? COLORS.textSecondary : COLORS.secondary
-                      }
-                    />
-                  </View>
-                  <View style={styles.content}>
-                    <View style={styles.titleRow}>
-                      <Text style={styles.title}>{item.title}</Text>
-                      {!item.isRead ? <View style={styles.unreadDot} /> : null}
+                <AppCard
+                  style={[
+                    styles.card,
+                    !item.isRead && styles.unreadCard,
+                  ]}
+                >
+                  <View style={styles.row}>
+                    <View
+                      style={[
+                        styles.iconWrap,
+                        !item.isRead && styles.iconWrapUnread,
+                      ]}
+                    >
+                      {item.isRead ? (
+                        <Bell size={18} color={COLORS.textSecondary} />
+                      ) : (
+                        <BellRing size={18} color={COLORS.deepForest} />
+                      )}
                     </View>
-                    <Text style={styles.message}>{item.message}</Text>
-                    <Text style={styles.timestamp}>
-                      {formatDateTime(item.createdAt)}
-                    </Text>
+                    <View style={styles.content}>
+                      <View style={styles.titleRow}>
+                        <Text style={styles.title}>{item.title}</Text>
+                        {!item.isRead ? <View style={styles.unreadDot} /> : null}
+                      </View>
+                      <Text style={styles.message}>{item.message}</Text>
+                      <Text style={styles.timestamp}>
+                        {formatDateTime(item.createdAt)}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              </AppCard>
-            </TouchableOpacity>
-          )}
-          ListEmptyComponent={
-            <AppCard style={styles.emptyCard}>
-              <MaterialCommunityIcons
-                name="bell-sleep-outline"
-                size={36}
-                color={COLORS.textSecondary}
+                </AppCard>
+              </TouchableOpacity>
+            )}
+            ListEmptyComponent={
+              <EmptyState
+                type="no-notifications"
+                title="No Notifications"
+                subtitle="Complaint updates, assignments, and repair alerts will appear here."
               />
-              <Text style={styles.emptyTitle}>No Notifications</Text>
-              <Text style={styles.emptySubtitle}>
-                Complaint updates and assignment alerts will appear here.
-              </Text>
-            </AppCard>
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -161,10 +158,10 @@ export default function NotificationsScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.deepForest,
   },
   topBar: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepForest,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
@@ -172,20 +169,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   markAllBtn: {
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: SPACING.xs + 2,
-    borderRadius: RADIUS.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.electricLime,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
   },
   markAllText: {
     ...TYPOGRAPHY.caption,
-    color: COLORS.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: FONTS.bodyBold,
+    color: COLORS.deepForest,
   },
-  centerBox: {
+  contentWrap: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  pad: {
+    padding: SPACING.lg,
   },
   listContent: {
     padding: SPACING.lg,
@@ -193,12 +195,12 @@ const styles = StyleSheet.create({
   },
   card: {
     marginBottom: SPACING.md,
-    padding: SPACING.md,
+    padding: SPACING.md + 2,
   },
   unreadCard: {
-    borderLeftWidth: 3.5,
-    borderLeftColor: COLORS.secondary,
-    backgroundColor: '#FAFBFD',
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.electricLime,
+    backgroundColor: COLORS.surface,
   },
   row: {
     flexDirection: 'row',
@@ -214,7 +216,7 @@ const styles = StyleSheet.create({
     marginRight: SPACING.md,
   },
   iconWrapUnread: {
-    backgroundColor: COLORS.secondaryLight,
+    backgroundColor: COLORS.electricLime,
   },
   content: {
     flex: 1,
@@ -226,7 +228,8 @@ const styles = StyleSheet.create({
   },
   title: {
     ...TYPOGRAPHY.label,
-    color: COLORS.primary,
+    fontFamily: FONTS.headingBold,
+    color: COLORS.deepForest,
     fontSize: 14,
   },
   unreadDot: {
@@ -245,20 +248,5 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.caption,
     color: COLORS.textSecondary,
     marginTop: 6,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xxl,
-  },
-  emptyTitle: {
-    ...TYPOGRAPHY.h3,
-    color: COLORS.primary,
-    marginTop: SPACING.sm,
-  },
-  emptySubtitle: {
-    ...TYPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.xs,
   },
 });
