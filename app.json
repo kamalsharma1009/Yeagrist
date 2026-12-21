@@ -11,6 +11,14 @@
     },
     "android": {
       "package": "gov.ichalkaranji.smartstreetlight",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#142B4A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,6 +28,24 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Smart Street Light Management System to capture the GPS location of street light poles."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow selecting street light photographs from your gallery.",
+          "cameraPermission": "Allow capturing photographs of street light poles and repairs."
+        }
+      ],
+      "expo-notifications",
+      "expo-font"
+    ]
   }
 }

@@ -16,7 +16,7 @@ service cloud.firestore {
     }
 
     function isActiveUser() {
-      return userExists() && userDoc().isActive == true;
+      return userExists() && userDoc().get('isActive', true) == true;
     }
 
     function hasRole(role) {
@@ -139,7 +139,7 @@ service cloud.firestore {
 
     // Zones & Wards configuration
     match /zones/{zoneId} {
-      allow read: if isSignedIn();
+      allow read: if true;
       allow write: if isAdmin();
     }
 

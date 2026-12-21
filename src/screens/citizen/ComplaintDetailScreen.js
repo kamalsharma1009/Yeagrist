@@ -32,6 +32,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import ComplaintTimeline from '../../components/common/ComplaintTimeline';
 import AppInput from '../../components/common/AppInput';
 import AppButton from '../../components/common/AppButton';
+import ComplaintMapPreview from '../../components/common/ComplaintMapPreview';
 import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 function InfoRow({ label, value }) {
@@ -203,29 +204,12 @@ export default function ComplaintDetailScreen({ route, navigation }) {
               />
             ) : null}
 
-            {complaint.latitude != null && complaint.longitude != null ? (
-              <TouchableOpacity
-                onPress={handleOpenMaps}
-                style={styles.mapsRow}
-              >
-                <MaterialCommunityIcons
-                  name="google-maps"
-                  size={20}
-                  color={COLORS.secondary}
-                />
-                <View style={styles.mapsTextCol}>
-                  <Text style={styles.mapsLabel}>
-                    GPS: {complaint.latitude}, {complaint.longitude}
-                  </Text>
-                  <Text style={styles.mapsLink}>Open in Google Maps</Text>
-                </View>
-                <MaterialCommunityIcons
-                  name="open-in-new"
-                  size={18}
-                  color={COLORS.secondary}
-                />
-              </TouchableOpacity>
-            ) : null}
+            <ComplaintMapPreview
+              latitude={complaint.latitude}
+              longitude={complaint.longitude}
+              poleId={complaint.poleId}
+              title={complaint.issueType}
+            />
 
             {complaint.complaintPhotoBase64 ? (
               <View style={styles.photoBox}>

@@ -76,3 +76,36 @@ export const feedbackSchema = yup.object().shape({
     .required('Please share brief feedback about the repair')
     .min(5, 'Feedback must be at least 5 characters'),
 });
+
+export const repairCompletionSchema = yup.object().shape({
+  repairDescription: yup
+    .string()
+    .trim()
+    .required('Repair description is required')
+    .min(10, 'Please enter at least 10 characters describing the repair work'),
+});
+
+export const wiremanFormSchema = yup.object().shape({
+  name: yup
+    .string()
+    .trim()
+    .required('Full name is required')
+    .min(3, 'Full name must be at least 3 characters'),
+  employeeId: yup
+    .string()
+    .trim()
+    .required('Employee ID is required')
+    .min(2, 'Enter a valid Employee ID'),
+  email: yup
+    .string()
+    .trim()
+    .email('Enter a valid email address')
+    .required('Email is required'),
+  phone: yup
+    .string()
+    .trim()
+    .required('Mobile number is required')
+    .matches(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'),
+  zone: yup.string().required('Please select a zone'),
+  ward: yup.string().required('Please select a ward'),
+});

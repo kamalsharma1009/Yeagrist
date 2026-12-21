@@ -9,6 +9,7 @@ import {
   signOutUser,
 } from '../services/authService';
 import { subscribeToUserProfile } from '../services/userService';
+import { registerForPushNotificationsAsync } from '../services/notificationService';
 import { ROLES } from '../constants/roles';
 
 const AuthContext = createContext(null);
@@ -62,6 +63,7 @@ export function AuthProvider({ children }) {
 
           setUserProfile(profile);
           setIsInitializing(false);
+          registerForPushNotificationsAsync(firebaseUser.uid).catch(() => {});
         },
         (error) => {
           setAuthError(mapAuthError(error));

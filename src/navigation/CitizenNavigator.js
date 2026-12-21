@@ -7,7 +7,7 @@ import CitizenDashboardScreen from '../screens/citizen/CitizenDashboardScreen';
 import MyComplaintsScreen from '../screens/citizen/MyComplaintsScreen';
 import RegisterComplaintScreen from '../screens/citizen/RegisterComplaintScreen';
 import ComplaintDetailScreen from '../screens/citizen/ComplaintDetailScreen';
-import TabPlaceholderScreen from '../screens/common/TabPlaceholderScreen';
+import NotificationsScreen from '../screens/common/NotificationsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import { COLORS, TYPOGRAPHY } from '../theme';
 
@@ -51,15 +51,7 @@ function CitizenTabs() {
     >
       <Tab.Screen name="Home" component={CitizenDashboardScreen} />
       <Tab.Screen name="My Complaints" component={MyComplaintsScreen} />
-      <Tab.Screen
-        name="Notifications"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'Notifications',
-          subtitle: 'Updates & Alerts',
-          phaseNote: 'Real-time notifications will be built in Phase 6.',
-        }}
-      />
+      <Tab.Screen name="Notifications" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );

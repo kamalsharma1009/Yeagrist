@@ -1,13 +1,19 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import TabPlaceholderScreen from '../screens/common/TabPlaceholderScreen';
+
+import WiremanDashboardScreen from '../screens/wireman/WiremanDashboardScreen';
+import WiremanTasksScreen from '../screens/wireman/WiremanTasksScreen';
+import WiremanTaskDetailScreen from '../screens/wireman/WiremanTaskDetailScreen';
+import NotificationsScreen from '../screens/common/NotificationsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import { COLORS, TYPOGRAPHY } from '../theme';
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 
-export default function WiremanNavigator() {
+function WiremanTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -42,34 +48,27 @@ export default function WiremanNavigator() {
         },
       })}
     >
-      <Tab.Screen
-        name="Dashboard"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'Wireman Dashboard',
-          subtitle: 'Field Operations',
-          phaseNote: 'Wireman Dashboard and task summary will be built in Phase 4.',
-        }}
-      />
-      <Tab.Screen
-        name="My Tasks"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'My Assigned Tasks',
-          subtitle: 'Repair Workflow',
-          phaseNote: 'Start Repair & completion photo uploads will be built in Phase 4.',
-        }}
-      />
-      <Tab.Screen
-        name="Notifications"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'Notifications',
-          subtitle: 'Task Alerts',
-          phaseNote: 'Real-time notifications will be built in Phase 6.',
-        }}
-      />
+      <Tab.Screen name="Dashboard" component={WiremanDashboardScreen} />
+      <Tab.Screen name="My Tasks" component={WiremanTasksScreen} />
+      <Tab.Screen name="Notifications" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
+  );
+}
+
+export default function WiremanNavigator() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right',
+      }}
+    >
+      <Stack.Screen name="WiremanTabs" component={WiremanTabs} />
+      <Stack.Screen
+        name="WiremanTaskDetail"
+        component={WiremanTaskDetailScreen}
+      />
+    </Stack.Navigator>
   );
 }

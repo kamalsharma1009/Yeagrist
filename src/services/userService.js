@@ -5,8 +5,18 @@ import {
   updateDoc,
   onSnapshot,
   serverTimestamp,
+  collection,
+  query,
+  where,
 } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { initializeApp, deleteApp } from 'firebase/app';
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signOut,
+} from 'firebase/auth';
+import { app, db } from '../config/firebase';
 import { ROLES } from '../constants/roles';
 
 const USERS_COLLECTION = 'users';
@@ -97,6 +107,114 @@ export async function updateOwnProfile(uid, { name, phone, zone, ward }) {
     ...(phone !== undefined ? { phone: phone.trim() } : {}),
     ...(zone !== undefined ? { zone } : {}),
     ...(ward !== undefined ? { ward } : {}),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/**
+ * Real-time listener for users filtered by role (Admin only).
+ */
+export function subscribeToUsersByRole(role, onData, onError) {
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+
+  const q = query(
+    collection(db, USERS_COLLECTION),
+    where('role', '==', role)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const users = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      onData(users);
+    },
+    (error) => {
+      onError?.(error);
+    }
+  );
+}
+
+/**
+ * Provisions a new Wireman account using a secondary Firebase Auth app instance
+ * so the Admin remains signed in, and saves the profile in Firestore.
+ */
+export async function createWiremanAccount({
+  name,
+  employeeId,
+  email,
+  phone,
+  zone,
+  ward,
+  password,
+}) {
+  if (!app || !db) {
+    throw new Error('Firebase is not initialized.');
+  }
+
+  const secondaryAppName = `WiremanProvision-${Date.now()}`;
+  const secondaryApp = initializeApp(app.options, secondaryAppName);
+  const secondaryAuth = getAuth(secondaryApp);
+
+  try {
+    const credential = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      email.trim().toLowerCase(),
+      password
+    );
+
+    await updateProfile(credential.user, {
+      displayName: name.trim(),
+    });
+
+    const uid = credential.user.uid;
+    const userRef = doc(db, USERS_COLLECTION, uid);
+    await setDoc(userRef, {
+      uid,
+      name: name.trim(),
+      employeeId: employeeId.trim().toUpperCase(),
+      email: email.trim().toLowerCase(),
+      phone: phone.trim(),
+      role: ROLES.WIREMAN,
+      zone,
+      ward,
+      isActive: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    await signOut(secondaryAuth);
+    return uid;
+  } finally {
+    await deleteApp(secondaryApp).catch(() => {});
+  }
+}
+
+export async function updateWiremanDetails(
+  uid,
+  { name, employeeId, phone, zone, ward, isActive }
+) {
+  if (!db) throw new Error('Firestore is not initialized.');
+
+  const userRef = doc(db, USERS_COLLECTION, uid);
+  await updateDoc(userRef, {
+    name: name.trim(),
+    employeeId: employeeId.trim().toUpperCase(),
+    phone: phone.trim(),
+    zone,
+    ward,
+    isActive,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function setUserActiveStatus(uid, isActive) {
+  if (!db) throw new Error('Firestore is not initialized.');
+  const userRef = doc(db, USERS_COLLECTION, uid);
+  await updateDoc(userRef, {
+    isActive,
     updatedAt: serverTimestamp(),
   });
 }

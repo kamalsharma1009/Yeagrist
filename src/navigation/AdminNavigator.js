@@ -1,13 +1,22 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import TabPlaceholderScreen from '../screens/common/TabPlaceholderScreen';
+
+import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
+import AdminComplaintsScreen from '../screens/admin/AdminComplaintsScreen';
+import AdminComplaintDetailScreen from '../screens/admin/AdminComplaintDetailScreen';
+import WiremanManagementScreen from '../screens/admin/WiremanManagementScreen';
+import CitizenManagementScreen from '../screens/admin/CitizenManagementScreen';
+import ZoneManagementScreen from '../screens/admin/ZoneManagementScreen';
+import ReportsScreen from '../screens/admin/ReportsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import { COLORS, TYPOGRAPHY } from '../theme';
 
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
 
-export default function AdminNavigator() {
+function AdminTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -43,43 +52,36 @@ export default function AdminNavigator() {
         },
       })}
     >
-      <Tab.Screen
-        name="Dashboard"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'Administration Dashboard',
-          subtitle: 'Municipal Operations',
-          phaseNote: 'Admin Dashboard & zone breakdown will be built in Phase 5.',
-        }}
-      />
-      <Tab.Screen
-        name="Complaints"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'All Complaints',
-          subtitle: 'Complaint Management',
-          phaseNote: 'Assignment, rejection & verification will be built in Phase 5.',
-        }}
-      />
-      <Tab.Screen
-        name="Wiremen"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'Wireman Management',
-          subtitle: 'Staff Directory',
-          phaseNote: 'Wireman management will be built in Phase 5.',
-        }}
-      />
-      <Tab.Screen
-        name="Reports"
-        component={TabPlaceholderScreen}
-        initialParams={{
-          title: 'Municipal Reports',
-          subtitle: 'Analytics & Exports',
-          phaseNote: 'PDF & Excel reporting will be built in Phase 6.',
-        }}
-      />
+      <Tab.Screen name="Dashboard" component={AdminDashboardScreen} />
+      <Tab.Screen name="Complaints" component={AdminComplaintsScreen} />
+      <Tab.Screen name="Wiremen" component={WiremanManagementScreen} />
+      <Tab.Screen name="Reports" component={ReportsScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
+  );
+}
+
+export default function AdminNavigator() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        animation: 'slide_from_right',
+      }}
+    >
+      <Stack.Screen name="AdminTabs" component={AdminTabs} />
+      <Stack.Screen
+        name="AdminComplaintDetail"
+        component={AdminComplaintDetailScreen}
+      />
+      <Stack.Screen
+        name="CitizenManagement"
+        component={CitizenManagementScreen}
+      />
+      <Stack.Screen
+        name="ZoneManagement"
+        component={ZoneManagementScreen}
+      />
+    </Stack.Navigator>
   );
 }

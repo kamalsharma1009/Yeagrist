@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { registerSchema } from '../../utils/validationSchemas';
 import { DEFAULT_ZONES } from '../../constants/zones';
+import { getActiveZones } from '../../services/complaintService';
 import MunicipalBranding from '../../components/common/MunicipalBranding';
 import AppCard from '../../components/common/AppCard';
 import AppInput from '../../components/common/AppInput';
@@ -25,6 +26,17 @@ import { COLORS, TYPOGRAPHY, SPACING, RADIUS } from '../../theme';
 
 export default function RegisterScreen({ navigation }) {
   const { registerCitizen, isLoading, authError, clearError } = useAuth();
+  const [zones, setZones] = useState(DEFAULT_ZONES);
+
+  useEffect(() => {
+    let mounted = true;
+    getActiveZones().then((list) => {
+      if (mounted && list.length) setZones(list);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const {
     control,
@@ -48,14 +60,14 @@ export default function RegisterScreen({ navigation }) {
   const selectedZone = watch('zone');
 
   const zoneOptions = useMemo(
-    () => DEFAULT_ZONES.filter((z) => z.isActive).map((z) => z.zoneName),
-    []
+    () => zones.filter((z) => z.isActive !== false).map((z) => z.zoneName),
+    [zones]
   );
 
   const wardOptions = useMemo(() => {
-    const found = DEFAULT_ZONES.find((z) => z.zoneName === selectedZone);
+    const found = zones.find((z) => z.zoneName === selectedZone);
     return found ? found.wards : [];
-  }, [selectedZone]);
+  }, [zones, selectedZone]);
 
   const onSubmit = async (data) => {
     clearError();
